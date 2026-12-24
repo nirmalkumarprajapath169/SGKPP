@@ -284,6 +284,18 @@ td a{color:var(--green);font-weight:650}
 .cosmic-shop .product-card .quantity span{min-width:22px}
 .cosmic-shop .product-card .btn.compact{min-height:32px;padding:6px 9px;gap:6px;font-size:.8rem}
 .cosmic-shop .product-card .btn.compact svg{width:14px;height:14px}
+.cosmic-shop .product-card{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.2);color:#f5f0ff;backdrop-filter:blur(8px)}
+.cosmic-shop .product-visual,.cosmic-shop .product-visual .product-image,.cosmic-shop .product-visual .image-placeholder{background:transparent}
+.cosmic-shop .product-visual .image-placeholder{color:#cfc3e2}
+.cosmic-shop .product-content{background:transparent;color:#f5f0ff}
+.cosmic-shop .product-meta,.cosmic-shop .price-line span,.cosmic-shop .product-content .muted{color:#d6cbed}
+.cosmic-shop .product-title,.cosmic-shop .price-line strong{color:#fff}
+.cosmic-shop .product-card .quantity{background:rgba(10,8,22,.72);border-color:rgba(223,208,255,.3);color:#f8f4ff}
+.cosmic-shop .product-card .quantity button{background:rgba(20,15,36,.78);color:#eadfff}
+.cosmic-shop .product-card .quantity button:disabled{background:rgba(11,9,20,.82);color:#8f849f;opacity:.75}
+.cosmic-shop .product-card .btn:disabled{background:rgba(49,39,70,.9);border:1px solid rgba(219,205,255,.28);box-shadow:none;color:#d3c9e2;opacity:1}
+.cosmic-shop .product-visual>.badge.red{background:#572638;border:1px solid rgba(255,190,205,.38);color:#ffe5eb}
+.cosmic-shop .product-visual>.badge.amber{background:#55401e;border:1px solid rgba(255,222,159,.4);color:#ffedc9}
 .cosmic-shop .badge.green{background:#b7f1d9;color:#124d3b}.cosmic-shop .badge.red{background:#ffd9d2;color:#843627}
 .cosmic-shop .quantity{border-color:#c8badf;background:#f2edfa;border-radius:999px;box-shadow:0 2px 5px #27124a14}
 .cosmic-shop .quantity button{background:transparent;color:#3d238c;font-weight:750}
