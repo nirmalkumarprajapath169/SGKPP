@@ -1,4 +1,6 @@
-import { beforeAll, afterAll, describe, it, expect } from 'vitest';
+import { beforeAll, afterAll, describe, it, expect, vi } from 'vitest';
+import { once } from 'node:events';
+import { forward } from '../../deployment/proxy.js';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import request from 'supertest';
@@ -199,5 +201,49 @@ describe('wholesale API', () => {
     expect((await admin.get('/api/notifications').expect(200)).body.unread).toBe(0);
     const otherNotifications = (await other.get('/api/notifications').expect(200)).body;
     expect(otherNotifications.items).toHaveLength(0);
+  });
+  it('carries a customer order and admin session through the production proxy', async () => {
+    const site = 'https://shop.example.com', secret = 'p'.repeat(48);
+    const productionApp = createApp({ ...config, production: true, origins: [site], proxySecret: secret });
+    const server = productionApp.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const local = `http://127.0.0.1:${server.address().port}`;
+    const realFetch = globalThis.fetch;
+    vi.stubEnv('RENDER_API_ORIGIN', 'https://api.example.com');
+    vi.stubEnv('PROXY_SHARED_SECRET', secret);
+    vi.stubGlobal('fetch', (url, options) => realFetch(new URL(new URL(url).pathname + new URL(url).search, local), options));
+    async function through(path, { method = 'GET', body, cookie, origin = site } = {}) {
+      const headers = { origin, 'x-vercel-forwarded-for': '192.0.2.10' };
+      if (cookie) headers.cookie = cookie;
+      if (body) headers['content-type'] = 'application/json';
+      return forward(new Request(site + '/api' + path, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}) }));
+    }
+    try {
+      const login = async identifier => {
+        const response = await through('/auth/login', { method: 'POST', body: { identifier, password } });
+        expect(response.status).toBe(200);
+        const cookie = response.headers.getSetCookie()[0];
+        expect(cookie).toMatch(/HttpOnly/i); expect(cookie).toMatch(/Secure/i); expect(cookie).toMatch(/SameSite=Lax/i);
+        return cookie.split(';')[0];
+      };
+      const buyerCookie = await login('buyer@example.com'), adminCookie = await login('owner@example.com');
+      expect((await through('/auth/me', { cookie: buyerCookie })).status).toBe(200);
+      expect((await through('/orders', { method: 'POST', cookie: buyerCookie, origin: 'https://evil.example', body: {} })).status).toBe(403);
+      await ShopSettings.updateOne({ _id: 'shop' }, { $set: { open: true, minOrderPaise: 0 } });
+      await Product.updateOne({ _id: product._id }, { $set: { stock: 100 } });
+      const slotsResponse = await through('/orders/pickup-slots', { cookie: buyerCookie });
+      expect(slotsResponse.status).toBe(200);
+      const { slots } = await slotsResponse.json();
+      const body = { ...orderBody(), pickupStart: slots[0].startsAt };
+      const placed = await through('/orders', { method: 'POST', cookie: buyerCookie, body });
+      expect(placed.status).toBe(201);
+      const order = await placed.json();
+      const listing = await through('/orders?pickupDate=' + order.pickup.date, { cookie: adminCookie });
+      expect(listing.status).toBe(200);
+      expect((await listing.json()).items.some(item => item._id === order._id)).toBe(true);
+    } finally {
+      vi.unstubAllGlobals(); vi.unstubAllEnvs();
+      await new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
+    }
   });
 });

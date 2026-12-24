@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { api, message, money, pickupDateLabel, pickupTimeLabel } from '../services/api';
+import { api, message, money, orderRequestKey, pickupDateLabel, pickupTimeLabel } from '../services/api';
 import { useResource } from '../hooks/useResource';
 import { Empty, ErrorBox, Loading, ProductImage, Quantity } from '../components/Common';
 
@@ -32,15 +32,15 @@ function Summary({ total, settings, children }) {
     <div className="summary-row"><span>Payment</span><span>At pickup</span></div>
     <div className="summary-total"><span>Total payable</span><strong>{money(total)}</strong></div>
     {settings?.minOrderPaise > 0 && <p className="muted">Minimum order value {money(settings.minOrderPaise)}</p>}
-    {!settings?.open && <ErrorBox>The shop is closed. You can browse and edit your cart.</ErrorBox>}
+    {settings && !settings.open && <ErrorBox>Ordering is paused. Your cart is saved. Please try again when the shop opens.</ErrorBox>}
     {settings?.open && total < settings.minOrderPaise && <ErrorBox>Order must meet the minimum value.</ErrorBox>}
     {children}</aside>;
 }
 export function Cart() {
-  const { settings } = useApp(), review = useReview();
+  const { settings, settingsError } = useApp(), review = useReview();
   const { cart, updateCart, busy, error, invalid, total } = review;
   return <><div className="page-heading"><span className="eyebrow">Shopping</span><h1>Your cart</h1><p>Review quantities and current prices before checkout.</p></div>
-    <ErrorBox>{error}</ErrorBox>
+    <ErrorBox>{error || settingsError}</ErrorBox>
     {!cart.length ? <Empty title="Your cart is empty"><Link to="/catalog">Browse the catalog</Link></Empty> :
       <div className="cart-layout"><div className="panel cart-list">
         {cart.map(p => <div className="cart-item" key={p._id}><ProductImage product={p}/>
@@ -58,7 +58,7 @@ export function Cart() {
       </Summary></div>}</>;
 }
 export function Checkout() {
-  const { user, settings, updateCart } = useApp(), { cart, busy, error, invalid, total } = useReview();
+  const { user, settings, settingsError, updateCart } = useApp(), { cart, busy, error, invalid, total } = useReview();
   const navigate = useNavigate();
   const [contact, setContact] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [pickupDate, setPickupDate] = useState(''), [pickupStart, setPickupStart] = useState(''), [slotRevision, setSlotRevision] = useState(0);
@@ -71,11 +71,17 @@ export function Checkout() {
     return () => clearInterval(timer);
   }, []);
   const [paymentMethod, setPayment] = useState('cash'), [submitError, setSubmitError] = useState(''), [saving, setSaving] = useState(false);
-  const [requestKey] = useState(() => crypto.randomUUID());
+  const [requestKey] = useState(() => { try { return orderRequestKey(); } catch { return null; } });
   async function submit(e) {
-    e.preventDefault(); setSaving(true); setSubmitError('');
+    e.preventDefault();
+    if (!requestKey || !selectedSlot || !settings?.open || busy || invalid || saving || error || slotsError) return;
+    const phone = contact.phone.replace(/[\s()-]/g, '');
+    if (!/^\+?[1-9]\d{9,14}$/.test(phone)) {
+      setSubmitError('Enter a valid phone number with country code if applicable.'); return;
+    }
+    setSaving(true); setSubmitError('');
     try {
-      const r = await api.post('/orders', { requestKey, expectedTotalPaise: total, contact, paymentMethod, pickupStart,
+      const r = await api.post('/orders', { requestKey, expectedTotalPaise: total, contact: { ...contact, name: contact.name.trim(), phone }, paymentMethod, pickupStart,
         items: cart.map(p => ({ product: p._id, quantity: p.quantity })) });
       updateCart([]); navigate('/orders/' + r.data._id, { state: { placed: true } });
     } catch (err) { setSubmitError(message(err)); setSlotRevision(n => n + 1); } finally { setSaving(false); }
@@ -84,7 +90,7 @@ export function Checkout() {
   return <><div className="page-heading"><span className="eyebrow">Pickup order</span><h1>Checkout</h1><p>Payment is collected at the shop.</p></div>
     <div className="cart-layout"><form id="checkout" className="panel form-stack" onSubmit={submit}><h2>Contact details</h2>
       {['name','phone'].map(k => <label key={k}>{k[0].toUpperCase() + k.slice(1)}
-        <input required value={contact[k]} onChange={e => setContact({ ...contact, [k]: e.target.value })}/></label>)}
+        <input required type={k === 'phone' ? 'tel' : 'text'} autoComplete={k === 'phone' ? 'tel' : 'name'} value={contact[k]} onChange={e => setContact({ ...contact, [k]: e.target.value })}/></label>)}
       <h2>In-store pickup</h2>
       <p className="muted">Visit the shop to collect and pay for your order. Times are shown in {slotData?.timezone || 'the shop timezone'}.</p>
       {slotsLoading && !slotData && <Loading/>}<ErrorBox>{slotsError}</ErrorBox>
@@ -96,13 +102,13 @@ export function Checkout() {
           <option key={s.startsAt} value={s.startsAt}>{pickupTimeLabel(s)}</option>)}</select></label>
       <fieldset><legend>Payment at pickup</legend>
         {['cash','upi'].map(v => <label className="radio" key={v}><input type="radio" checked={paymentMethod === v} onChange={() => setPayment(v)}/>{v === 'cash' ? 'Cash at pickup' : 'UPI at pickup'}</label>)}</fieldset>
-      <ErrorBox>{submitError || error}</ErrorBox>
+      <ErrorBox>{submitError || error || settingsError || (!requestKey ? 'Secure checkout is unavailable in this browser. Please use an updated browser.' : '')}</ErrorBox>
       {invalid && <ErrorBox>Cart items changed. Return to your cart to review them.</ErrorBox>}
       <Link to="/cart" className="subtle-link">Return to cart</Link>
     </form><Summary total={total} settings={settings}>
       <div className="summary-row"><span>Pickup schedule</span><b>{selectedSlot ? pickupDateLabel(selectedSlot.date) + ' · ' + pickupTimeLabel(selectedSlot) : 'Select a slot'}</b></div>
       {cart.map(p => <div className="summary-row" key={p._id}><span>{p.name} × {p.quantity}</span><b>{money(p.pricePaise * p.quantity)}</b></div>)}
-      <button form="checkout" className="btn primary full" disabled={busy || saving || invalid || !!error || !!slotsError || !selectedSlot || !settings?.open || total < settings?.minOrderPaise}>
+      <button form="checkout" className="btn primary full" disabled={!requestKey || busy || saving || invalid || !!error || !!slotsError || !selectedSlot || !settings?.open || total < settings?.minOrderPaise}>
         {saving ? 'Placing order…' : 'Confirm order'}</button>
     </Summary></div></>;
 }
