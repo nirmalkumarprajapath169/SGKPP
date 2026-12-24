@@ -354,6 +354,9 @@ td a{color:var(--green);font-weight:650}
 .cosmic-admin th,.cosmic-admin td{border-color:rgba(219,205,255,.14)}
 .cosmic-admin td{color:#eee7f8}.cosmic-admin tr:last-child td{border-color:transparent}
 .cosmic-admin .table-input,.cosmic-admin .search-field,.cosmic-admin .filter-bar select,.cosmic-admin input:not([type=checkbox]):not([type=radio]):not([type=file]),.cosmic-admin textarea,.cosmic-admin select{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.24);color:#fbf9ff;caret-color:#c9b4ff}
+.cosmic-admin .search-field input{background:transparent;border:0;box-shadow:none;color:#fbf9ff}
+.cosmic-admin .search-field:focus-within{border-color:#b89aff;box-shadow:0 0 0 3px rgba(184,154,255,.16)}
+.cosmic-admin .search-field input:focus{border:0;box-shadow:none;outline:0}
 .cosmic-admin input::placeholder,.cosmic-admin textarea::placeholder{color:#c4b9d6;opacity:1}
 .cosmic-admin input:focus,.cosmic-admin textarea:focus,.cosmic-admin select:focus{border-color:#b89aff;box-shadow:0 0 0 3px rgba(184,154,255,.16)}
 .cosmic-admin input[type=date],.cosmic-admin input[type=time],.cosmic-admin select{color-scheme:dark}
