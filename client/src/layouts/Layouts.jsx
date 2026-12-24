@@ -61,7 +61,8 @@ const adminLinks = [
 export function AdminLayout() {
   const { user, signOut, toast } = useApp();
   const [open, setOpen] = useState(false);
-  return <div className="admin-shell">
+  return <div className="admin-shell cosmic-admin">
+    <CosmicBackdrop/>
     {open && <button className="sidebar-backdrop" aria-label="Close sidebar" onClick={() => setOpen(false)}/>}
     <aside className={'admin-sidebar ' + (open ? 'show' : '')}>
       <button className="sidebar-close icon-button" aria-label="Close sidebar" onClick={() => setOpen(false)}><X/></button>
