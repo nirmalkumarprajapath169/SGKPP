@@ -17,11 +17,14 @@ export async function uploadImage(file, config) {
   if (!config.cloudName || !config.cloudKey || !config.cloudSecret) fail(503, 'Image storage is not configured.');
   cloudinary.config({ cloud_name: config.cloudName, api_key: config.cloudKey, api_secret: config.cloudSecret, secure: true });
   const mime = jpeg ? 'jpeg' : png ? 'png' : 'webp';
-  const result = await cloudinary.uploader.upload('data:image/' + mime + ';base64,' + b.toString('base64'), {
-    public_id: 'sgkpp/' + crypto.randomUUID(), resource_type: 'image',
-    format: 'webp',
-    transformation: [{ width: 1600, height: 1600, crop: 'limit', quality: 'auto' }]
-  });
+  let result;
+  try {
+    result = await cloudinary.uploader.upload('data:image/' + mime + ';base64,' + b.toString('base64'), {
+      public_id: 'sgkpp/' + crypto.randomUUID(), resource_type: 'image',
+      format: 'webp',
+      transformation: [{ width: 1600, height: 1600, crop: 'limit', quality: 'auto' }]
+    });
+  } catch { fail(502, 'Image storage is temporarily unavailable. Please try again.'); }
   const record = await Media.create({ publicId: result.public_id, url: result.secure_url });
   return { publicId: record.publicId, url: record.url };
 }

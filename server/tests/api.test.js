@@ -74,6 +74,12 @@ describe('wholesale API', () => {
     await mutate(customer, 'post', '/categories', { name: 'Forbidden' }).expect(403);
     await request(app).post('/api/auth/login').set('Origin', 'https://evil.example').send({}).expect(403);
   });
+  it('rejects oversized and invalid image uploads clearly', async () => {
+    const oversized = await admin.post('/api/media').set('Origin', origin)
+      .attach('image', Buffer.alloc(3 * 1024 * 1024 + 1), 'large.jpg').expect(413);
+    expect(oversized.body.error).toContain('server limit');
+    await admin.post('/api/media').set('Origin', origin).attach('image', Buffer.from('not a photo'), 'bad.jpg').expect(400);
+  });
   it('searches and filters products and protects category references', async () => {
     const r = await customer.get('/api/products').query({ search: 'PH P', category: category._id }).expect(200);
     await request(app).get('/api/products').expect(401);

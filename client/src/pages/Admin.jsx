@@ -57,8 +57,9 @@ export function CategoriesAdmin() {
   const [revision, setRevision] = useState(0), { data, loading, error } = useResource('/categories', {}, revision);
   const blank = { name: '', description: '', image: null };
   const [form, setForm] = useState(blank), [editing, setEditing] = useState(''), [feedback, setFeedback] = useState(''), [err, setErr] = useState('');
+  const [uploading, setUploading] = useState(false);
   async function save(e) {
-    e.preventDefault(); setErr(''); setFeedback('');
+    e.preventDefault(); if (uploading) return; setErr(''); setFeedback('');
     try { if (editing) await api.put('/categories/' + editing, form); else await api.post('/categories', form);
       setForm(blank); setEditing(''); setRevision(n => n + 1); setFeedback('Category saved.'); }
     catch (e) { setErr(message(e)); }
@@ -73,11 +74,11 @@ export function CategoriesAdmin() {
     <div className="two-col"><form className="panel form-stack" onSubmit={save}><h2>{editing ? 'Edit category' : 'New category'}</h2>
       <label>Name<input required maxLength={100} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}/></label>
       <label>Description<textarea maxLength={500} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label>
-      <label>Category image</label><ImagePicker value={form.image ? [form.image] : []} onChange={v => setForm({ ...form, image: v[0] || null })}/>
-      <div className="actions"><button className="btn primary">Save category</button>{editing && <button type="button" className="btn secondary" onClick={() => { setEditing(''); setForm(blank); }}>Cancel</button>}</div>
+      <label>Category image</label><ImagePicker value={form.image ? [form.image] : []} onBusyChange={setUploading} onChange={v => setForm(f => ({ ...f, image: v[0] || null }))}/>
+      <div className="actions"><button className="btn primary" disabled={uploading}>Save category</button>{editing && <button type="button" className="btn secondary" disabled={uploading} onClick={() => { setEditing(''); setForm(blank); }}>Cancel</button>}</div>
     </form><section className="panel"><h2>All categories</h2>{loading ? <Loading/> : !data?.length ? <Empty title="No categories yet"/> :
       data.map(c => <div className="summary-row" key={c._id}><b>{c.name}</b><div className="actions">
-        <button className="text-button" onClick={() => { setEditing(c._id); setForm({ name: c.name, description: c.description || '', image: c.image || null }); }}>Edit</button>
+        <button className="text-button" disabled={uploading} onClick={() => { setEditing(c._id); setForm({ name: c.name, description: c.description || '', image: c.image || null }); }}>Edit</button>
         <button className="text-button danger-text" onClick={() => remove(c._id)}>Delete</button></div></div>)}</section></div></>;
 }
 function ProductRow({ p, onChange }) {
@@ -131,12 +132,13 @@ export function ProductForm() {
   const cats = useResource('/categories'), existing = useResource(id ? '/manage/products/' + id : null);
   const blank = { name: '', description: '', category: '', price: '', moq: 1, stock: 0, unit: 'piece', enabled: true, featured: false, images: [] };
   const [draft, setDraft] = useState(blank), [loadedId, setLoadedId] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   if (id && existing.data?._id === id && loadedId !== id) {
     setLoadedId(id); setDraft({ ...existing.data, category: String(existing.data.category), price: existing.data.pricePaise / 100 });
   }
   const field = (k, value) => setDraft(d => ({ ...d, [k]: value }));
   async function save(e, next = false) {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault(); if (uploading) return; setBusy(true); setError('');
     const { name, description, category, price, moq, stock, unit, enabled, featured, images } = draft;
     const payload = { name, description, category, pricePaise: Math.round(Number(price) * 100), moq: Number(moq), stock: Number(stock), unit, enabled, featured, images: images.map(({ url, publicId }) => ({ url, publicId })) };
     try {
@@ -159,9 +161,9 @@ export function ProductForm() {
         <label>Unit<input required value={draft.unit} maxLength={30} onChange={e => field('unit', e.target.value)}/></label></div>
       <div className="actions"><label className="radio"><input type="checkbox" checked={draft.enabled} onChange={e => field('enabled', e.target.checked)}/> Enabled</label>
         <label className="radio"><input type="checkbox" checked={draft.featured} onChange={e => field('featured', e.target.checked)}/> Featured on homepage</label></div>
-      <label>Product images</label><ImagePicker max={5} value={draft.images} onChange={v => field('images', v)}/>
-      <div className="actions"><button className="btn primary" disabled={busy}>Save product</button>
-        {!id && <button className="btn secondary" type="button" disabled={busy} onClick={e => { if (e.currentTarget.form.reportValidity()) save(e, true); }}>Save &amp; add next</button>}
+      <label>Product images</label><ImagePicker max={5} value={draft.images} onBusyChange={setUploading} onChange={v => field('images', v)}/>
+      <div className="actions"><button className="btn primary" disabled={busy || uploading}>Save product</button>
+        {!id && <button className="btn secondary" type="button" disabled={busy || uploading} onClick={e => { if (e.currentTarget.form.reportValidity()) save(e, true); }}>Save &amp; add next</button>}
         <Link className="btn secondary" to="/admin/products">Cancel</Link></div>
     </form></>;
 }
@@ -237,10 +239,12 @@ function SettingsForm({ initial }) {
     address: initial.address || '', minOrder: initial.minOrderPaise / 100, open: initial.open, logo: initial.logo || null, banner: initial.banner || null,
     pickupSchedule: initial.pickupSchedule || { days: [1,2,3,4,5,6,7], opensAt: '09:00', closesAt: '18:00', durationMinutes: 30, maxOrders: 10 } });
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [uploads, setUploads] = useState({});
+  const uploading = Object.values(uploads).some(Boolean);
   const field = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const scheduleField = (k, v) => field('pickupSchedule', { ...form.pickupSchedule, [k]: v });
   async function save(e) {
-    e.preventDefault(); setBusy(true); setError('');
+    e.preventDefault(); if (uploading) return; setBusy(true); setError('');
     const { minOrder, pickupSchedule, ...rest } = form;
     const clean = im => im ? { url: im.url, publicId: im.publicId } : null;
     try { const { days, opensAt, closesAt, durationMinutes, maxOrders } = pickupSchedule;
@@ -268,7 +272,7 @@ function SettingsForm({ initial }) {
           onChange={e => scheduleField('maxOrders', e.target.value)}/></label>
       </div>
       {['logo','banner'].map(k => <div key={k}><label>{k === 'logo' ? 'Shop logo' : 'Shop banner'}</label>
-        <ImagePicker value={form[k] ? [form[k]] : []} onChange={v => field(k, v[0] || null)}/></div>)}
-      <button className="btn primary" disabled={busy}>Save settings</button>
+        <ImagePicker value={form[k] ? [form[k]] : []} onBusyChange={v => setUploads(old => ({ ...old, [k]: v }))} onChange={v => field(k, v[0] || null)}/></div>)}
+      <button className="btn primary" disabled={busy || uploading}>Save settings</button>
     </form></>;
 }

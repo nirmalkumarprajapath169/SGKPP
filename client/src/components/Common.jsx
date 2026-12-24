@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertCircle, Check, ImagePlus, LoaderCircle, Package, X } from 'lucide-react';
-import { upload, message, money } from '../services/api';
+import { upload, money } from '../services/api';
+import { validatePhoto } from '../services/image';
 export function ErrorBox({ children }) {
   return children ? <div className="alert error" role="alert"><AlertCircle size={18}/><span>{children}</span></div> : null;
 }
@@ -26,24 +27,31 @@ export function Quantity({ value, min = 1, max, onChange }) {
     <button type="button" aria-label="Increase quantity" disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
   </div>;
 }
-export function ImagePicker({ value = [], onChange, max = 1 }) {
-  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+export function ImagePicker({ value = [], onChange, onBusyChange, max = 1 }) {
+  const [progress, setProgress] = useState(null), [error, setError] = useState('');
+  const busy = !!progress;
   async function select(e) {
     const files = Array.from(e.target.files || []); e.target.value = '';
     if (files.length + value.length > max) { setError('Remove an image before adding more.'); return; }
-    if (files.some(f => !['image/jpeg','image/png','image/webp'].includes(f.type) || f.size > 3 * 1024 * 1024)) {
-      setError('Use JPEG, PNG or WebP files up to 3 MB.'); return;
-    }
-    setBusy(true); setError('');
-    try { const result = []; for (const f of files) result.push(await upload(f)); onChange([...value, ...result]); }
-    catch (err) { setError(message(err)); } finally { setBusy(false); }
+    if (!files.length) return;
+    const result = [], failures = [];
+    setError(''); onBusyChange?.(true);
+    try {
+      for (const [index, file] of files.entries()) {
+        setProgress({ current: index + 1, total: files.length });
+        try { validatePhoto(file); result.push(await upload(file)); }
+        catch (err) { failures.push(`${file.name}: ${err.message || 'Upload failed. Try again.'}`); }
+      }
+      if (result.length) onChange([...value, ...result]);
+      if (failures.length) setError(failures.join(' '));
+    } finally { setProgress(null); onBusyChange?.(false); }
   }
   return <div><div className="image-picker">
     {value.map((im, i) => <div className="thumb" key={im.publicId}><img src={im.url} alt={'Image ' + (i + 1)}/>
-      <button type="button" aria-label="Remove image" onClick={() => onChange(value.filter((_, n) => n !== i))}><X size={14}/></button></div>)}
-    {value.length < max && <label className="upload-tile"><ImagePlus size={21}/>{busy ? 'Uploading…' : 'Upload'}
-      <input type="file" accept="image/jpeg,image/png,image/webp" multiple={max > 1} disabled={busy} onChange={select}/></label>}
-  </div><ErrorBox>{error}</ErrorBox></div>;
+      <button type="button" aria-label="Remove image" disabled={busy} onClick={() => onChange(value.filter((_, n) => n !== i))}><X size={14}/></button></div>)}
+    {value.length < max && <label className="upload-tile"><ImagePlus size={21}/>{busy ? `Uploading ${progress.current}/${progress.total}…` : 'Upload'}
+      <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" multiple={max > 1} disabled={busy} onChange={select}/></label>}
+  </div><small className="muted">Photos up to 10 MB are resized before upload.</small><ErrorBox>{error}</ErrorBox></div>;
 }
 export function Notice({ children }) { return <div className="alert success" role="status"><Check size={18}/>{children}</div>; }
 export function Total({ value }) { return <strong>{money(value)}</strong>; }

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { preparePhoto } from './image';
 export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || '/api', withCredentials: true, timeout: 20000 });
 export const message = err => err?.response?.data?.error || (err?.code === 'ERR_NETWORK' ? 'Cannot reach the shop. Please try again.' : err?.message) || 'Something went wrong.';
 export const money = paise => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format((paise || 0) / 100);
@@ -22,6 +23,12 @@ export function orderRequestKey(cryptoSource = globalThis.crypto) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 export async function upload(file) {
-  const form = new FormData(); form.append('image', file);
-  return (await api.post('/media', form)).data;
+  const photo = await preparePhoto(file);
+  const form = new FormData(); form.append('image', photo);
+  try { return (await api.post('/media', form, { timeout: 55000 })).data; }
+  catch (err) {
+    if (err.response?.status === 413) throw new Error('The server rejected the photo size. Try again or choose another photo.');
+    if (err.response?.data?.error) throw new Error(err.response.data.error);
+    throw new Error('Image upload failed. Check your connection and try again.');
+  }
 }
