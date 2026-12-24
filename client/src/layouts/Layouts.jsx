@@ -6,6 +6,7 @@ import { BrandMark } from '../components/Brand';
 import { api } from '../services/api';
 import { useEffect } from 'react';
 import { InstallApp } from '../components/InstallApp';
+import { CosmicBackdrop } from '../components/CosmicBackdrop';
 export function Brand() {
   const { settings } = useApp();
   return <Link to="/" className="brand">
@@ -26,11 +27,12 @@ export function ShopLayout() {
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('sgkpp-update', update); };
   }, [user]);
   const go = e => { e.preventDefault(); navigate('/catalog?search=' + encodeURIComponent(search.trim())); setMenu(false); };
-  return <div className="shop-shell">
+  return <div className="shop-shell cosmic-shop">
+    <CosmicBackdrop/>
     <header className="shop-header"><div className="header-inner">
       <Brand/>
-      {user && <form className="header-search" onSubmit={go}><Search size={19}/><input aria-label="Search products" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/>
-        <button aria-label="Submit search"><span>Search</span></button></form>}
+      <form className="header-search" onSubmit={go}><Search size={19}/><input aria-label="Search products" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/>
+        <button aria-label="Submit search"><span>Search</span></button></form>
       <div className="header-actions">
         <InstallApp/>
         {user && <Link className="icon-link" to="/cart" aria-label={'Cart, ' + cart.length + ' products'}><ShoppingCart size={22}/>{cart.length > 0 && <b className="count">{cart.length}</b>}</Link>}
@@ -39,12 +41,12 @@ export function ShopLayout() {
         <button className="mobile-menu icon-button" aria-label="Toggle navigation" onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
       </div>
     </div>
-    {user && <nav className={'shop-nav ' + (menu ? 'is-open' : '')}><div className="nav-inner" onClick={() => setMenu(false)}>
+    <nav className={'shop-nav ' + (menu ? 'is-open' : '')}><div className="nav-inner" onClick={() => setMenu(false)}>
       <NavLink to="/" end>Home</NavLink><NavLink to="/catalog">Product catalog</NavLink>
       {user?.role === 'customer' && <NavLink to="/orders">My orders</NavLink>}
       {user?.role === 'admin' && <NavLink to="/admin">Admin dashboard</NavLink>}
       <form className="mobile-search" onSubmit={go}><Search size={18}/><input aria-label="Search products on mobile" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/><button>Go</button></form>
-    </div></nav>}</header>
+    </div></nav></header>
     <main className="shop-main"><Outlet/></main>
     <footer className="shop-footer"><span>{'© ' + new Date().getFullYear() + ' ' + (settings?.shopName || 'SGKPP Wholesale')}</span><span>Wholesale ordering portal</span></footer>
     {toast && <div className="toast" role="status">{toast}</div>}

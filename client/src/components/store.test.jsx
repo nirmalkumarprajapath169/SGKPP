@@ -23,7 +23,12 @@ describe('product card', () => {
   it('disables adding when stock is below MOQ', () => {
     render(<MemoryRouter><ProductCard product={{ ...product, stock: 2 }}/></MemoryRouter>);
     expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
-    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Below minimum')).toBeInTheDocument();
+  });
+  it('labels zero stock as out of stock and disables adding', () => {
+    render(<MemoryRouter><ProductCard product={{ ...product, stock: 0 }}/></MemoryRouter>);
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+    expect(screen.getByText('Out of stock')).toBeInTheDocument();
   });
   it('formats monetary values and statuses', () => {
     expect(money(12500)).toContain('125');

@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Box, Boxes, CheckCircle2, ChevronRight, Layers3, Package, Search, ShoppingCart, Store as StoreIcon, Tags } from 'lucide-react';
+import { ArrowRight, Box, Boxes, ChevronRight, Layers3, Package, Search, ShoppingCart, Sparkles, Store as StoreIcon, Tags } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { WarehouseArt } from '../components/Brand';
 import { Badge, Empty, ErrorBox, Loading, ProductImage, Quantity } from '../components/Common';
 import { useDebounce, useResource } from '../hooks/useResource';
 import { money } from '../services/api';
@@ -23,9 +22,10 @@ export function ProductCard({ product: p }) {
   const [qty, setQty] = useState(p.moq);
   const available = p.enabled && p.stock >= p.moq;
   return <article className="product-card">
-    <Link to={'/products/' + p._id} className="product-visual"><ProductImage product={p}/></Link>
+    <Link to={'/products/' + p._id} className="product-visual"><ProductImage product={p}/>
+      <Badge tone={available ? 'green' : 'red'}>{available ? 'In stock' : p.stock === 0 ? 'Out of stock' : 'Below minimum'}</Badge></Link>
     <div className="product-content">
-      <div className="product-meta"><span>{p.category?.name || 'Product'}</span><Badge tone={available ? 'green' : 'red'}>{available ? 'In stock' : 'Unavailable'}</Badge></div>
+      <div className="product-meta"><span>{p.category?.name || 'Product'}</span></div>
       <Link className="product-title" to={'/products/' + p._id}>{p.name}</Link>
       <div className="price-line"><strong>{money(p.pricePaise)}</strong><span> / {p.unit}</span></div>
       <p className="muted">Minimum {p.moq} {p.unit}</p>
@@ -39,11 +39,12 @@ export function Home() {
   const { settings, settingsError } = useApp();
   const categories = useResource('/categories'), recent = useResource('/products', { limit: 8 }), featured = useResource('/products', { featured: true, limit: 4 });
   return <>
-    <section className={'hero ' + (settings?.banner?.url ? 'has-banner' : '')} style={settings?.banner?.url ? { backgroundImage: 'linear-gradient(90deg,rgba(20,55,44,.95),rgba(20,55,44,.55)),url("' + settings.banner.url + '")' } : {}}>
-      <div className="hero-copy"><ShopStatus/><h1>Wholesale ordering,<br/>made simple.</h1>
-        <p>Explore the catalog, build your order, and collect it from the shop.</p>
-        <Link className="btn light" to="/catalog">Browse products <ArrowRight size={18}/></Link></div>
-      {!settings?.banner?.url && <WarehouseArt/>}
+    <section className={'hero ' + (settings?.banner?.url ? 'has-banner' : '')} style={settings?.banner?.url ? { backgroundImage: 'linear-gradient(90deg,rgba(10,9,25,.88),rgba(10,9,25,.3)),url("' + settings.banner.url + '")' } : {}}>
+      <div className="hero-copy"><span className="eyebrow hero-eyebrow">SGKPP WHOLESALE</span>
+        <h1>Discover Amazing<br/><span className="hero-product-word">Products</span></h1>
+        <p>Shop smart. Live better.</p>
+        <div className="hero-actions"><a className="btn primary" href="#new-arrivals"><Sparkles size={18}/> New Arrivals</a>
+          <Link className="btn secondary" to="/catalog">View Catalog <ArrowRight size={18}/></Link></div></div>
     </section>
     <ErrorBox>{settingsError}</ErrorBox>
     <section className="section"><div className="section-heading"><div><span className="eyebrow">Explore the shop</span><h2>Browse categories</h2></div>
@@ -53,7 +54,7 @@ export function Home() {
         : <Empty title="Categories are coming soon">Shop categories will appear here when they are added.</Empty>}
     </section>
     {featured.data?.items?.length > 0 && <section className="section"><div className="section-heading"><div><span className="eyebrow">Shop selections</span><h2>Featured products</h2></div></div><ProductGrid items={featured.data.items}/></section>}
-    <section className="section"><div className="section-heading"><div><span className="eyebrow">Recently added</span><h2>New arrivals</h2></div>
+    <section className="section" id="new-arrivals"><div className="section-heading"><div><span className="eyebrow">Recently added</span><h2>New arrivals</h2></div>
       <Link className="subtle-link" to="/catalog">View catalog <ArrowRight size={16}/></Link></div>
       {recent.loading ? <Loading/> : recent.error ? <ErrorBox>{recent.error}</ErrorBox> : recent.data?.items?.length
         ? <ProductGrid items={recent.data.items}/> : <Empty title="No products yet">New products will appear here when the shop adds them.</Empty>}
