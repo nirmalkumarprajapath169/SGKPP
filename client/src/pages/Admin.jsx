@@ -184,8 +184,8 @@ export function OrdersAdmin() {
     <div className="filter-bar"><SearchBox value={search} onChange={v => { setSearch(v); setPage(1); }} placeholder="Search token or customer"/>
       <select aria-label="Order status" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>
         {['pending','accepted','preparing','ready','completed','cancelled'].map(s => <option key={s} value={s}>{statusName(s)}</option>)}</select>
-      <label>Order date<input type="date" value={date} onChange={e => { setDate(e.target.value); setPage(1); }}/></label>
-      <label>Pickup date<input type="date" value={pickupDate} onChange={e => { setPickupDate(e.target.value); setPage(1); }}/></label>
+      <label className="date-filter">Order date<input type="date" value={date} onChange={e => { setDate(e.target.value); setPage(1); }}/></label>
+      <label className="date-filter">Pickup date<input type="date" value={pickupDate} onChange={e => { setPickupDate(e.target.value); setPage(1); }}/></label>
       <label className="radio"><input type="checkbox" checked={upcoming} onChange={e => { setUpcoming(e.target.checked); setPage(1); }}/> Upcoming only</label></div>
     <ErrorBox>{error}</ErrorBox>{loading ? <Loading/> : !data?.items.length ? <Empty title="No orders found"/> :
       <><div className="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Pickup</th><th>Total</th><th>Payment</th><th>Status</th></tr></thead>
