@@ -329,7 +329,7 @@ td a{color:var(--green);font-weight:650}
 .cosmic-admin::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 58% 55% at 66% 22%,rgba(123,75,151,.5),transparent 72%),radial-gradient(ellipse 42% 46% at 92% 74%,rgba(104,47,90,.32),transparent 70%),radial-gradient(ellipse 54% 44% at 15% 90%,rgba(58,36,93,.4),transparent 72%),linear-gradient(180deg,#080714 0%,#100c21 58%,#160e25 100%)}
 .cosmic-admin::after{content:"";position:fixed;inset:auto 0 0;height:25vh;min-height:120px;z-index:0;pointer-events:none;opacity:.76;background:linear-gradient(0deg,#05050d 0%,#080712 45%,transparent 100%);clip-path:polygon(0 100%,0 58%,2% 57%,3% 39%,4% 59%,6% 47%,7% 66%,9% 35%,10% 58%,12% 44%,13% 62%,16% 50%,18% 69%,20% 55%,23% 71%,26% 54%,29% 68%,32% 49%,35% 67%,38% 56%,42% 73%,46% 56%,50% 68%,54% 53%,58% 72%,62% 58%,66% 70%,70% 54%,73% 67%,77% 47%,80% 65%,83% 40%,85% 62%,88% 50%,90% 68%,93% 38%,95% 62%,97% 47%,100% 60%,100% 100%)}
 .cosmic-admin>.cosmic-canvas{z-index:1}
-.cosmic-admin>.admin-sidebar,.cosmic-admin>.admin-body{position:relative;z-index:2}
+.cosmic-admin>.admin-sidebar{z-index:2}.cosmic-admin>.admin-body{position:relative;z-index:2}
 .cosmic-admin .admin-sidebar{background:rgba(9,8,22,.9);border-color:rgba(221,210,255,.16);backdrop-filter:blur(13px)}
 .cosmic-admin .admin-sidebar .brand{border-color:rgba(221,210,255,.16)}
 .cosmic-admin .brand strong,.cosmic-admin .brand small{color:#f7f3ff}.cosmic-admin .brand small{opacity:.68}
@@ -363,7 +363,7 @@ td a{color:var(--green);font-weight:650}
 .cosmic-admin .recharts-tooltip-wrapper .recharts-default-tooltip{background:#18132b!important;border:1px solid rgba(219,205,255,.25)!important;color:#f7f3ff;border-radius:9px}
 .cosmic-admin .recharts-default-tooltip .recharts-tooltip-label,.cosmic-admin .recharts-default-tooltip .recharts-tooltip-item{color:#f7f3ff}
 .cosmic-admin .sidebar-backdrop{background:rgba(9,8,22,.72)}
-@media(max-width:760px){.cosmic-admin .admin-sidebar{background:rgba(12,9,27,.98);box-shadow:8px 0 25px #05030c80}}
+@media(max-width:760px){.cosmic-admin>.admin-sidebar{position:fixed;top:0;left:0;height:100dvh;z-index:10}.cosmic-admin .admin-sidebar{background:rgba(12,9,27,.98);box-shadow:8px 0 25px #05030c80}}
 @media(min-width:1440px){.cosmic-shop .product-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}}
 @media(min-width:761px) and (max-width:1023px){.cosmic-shop .product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
 @media(max-width:760px){
