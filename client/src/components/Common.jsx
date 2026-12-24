@@ -1,0 +1,49 @@
+import { useState } from 'react';
+import { AlertCircle, Check, ImagePlus, LoaderCircle, Package, X } from 'lucide-react';
+import { upload, message, money } from '../services/api';
+export function ErrorBox({ children }) {
+  return children ? <div className="alert error" role="alert"><AlertCircle size={18}/><span>{children}</span></div> : null;
+}
+export function Loading() { return <div className="loading" role="status"><LoaderCircle size={22} className="spin"/> Loading…</div>; }
+export function Empty({ title, children }) {
+  return <div className="empty"><div className="empty-icon"><Package size={25}/></div><h3>{title}</h3><p>{children}</p></div>;
+}
+export function ProductImage({ product, className = '' }) {
+  return product?.images?.[0]?.url
+    ? <img className={'product-image ' + className} src={product.images[0].url} alt={product.name} loading="lazy"/>
+    : <div className={'image-placeholder ' + className} aria-label="No product image"><Package size={34} strokeWidth={1.3}/></div>;
+}
+export function Badge({ children, tone = 'neutral' }) { return <span className={'badge ' + tone}>{children}</span>; }
+export function StatusBadge({ status }) {
+  const labels = { pending: 'Pending', accepted: 'Accepted', preparing: 'Preparing', ready: 'Ready for pickup', completed: 'Completed', cancelled: 'Cancelled' };
+  const tones = { pending: 'amber', accepted: 'blue', preparing: 'blue', ready: 'green', completed: 'green', cancelled: 'red' };
+  return <Badge tone={tones[status]}>{labels[status] || status}</Badge>;
+}
+export function Quantity({ value, min = 1, max, onChange }) {
+  return <div className="quantity">
+    <button type="button" aria-label="Decrease quantity" disabled={value <= min} onClick={() => onChange(value - 1)}>−</button>
+    <span>{value}</span>
+    <button type="button" aria-label="Increase quantity" disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+  </div>;
+}
+export function ImagePicker({ value = [], onChange, max = 1 }) {
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  async function select(e) {
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    if (files.length + value.length > max) { setError('Remove an image before adding more.'); return; }
+    if (files.some(f => !['image/jpeg','image/png','image/webp'].includes(f.type) || f.size > 3 * 1024 * 1024)) {
+      setError('Use JPEG, PNG or WebP files up to 3 MB.'); return;
+    }
+    setBusy(true); setError('');
+    try { const result = []; for (const f of files) result.push(await upload(f)); onChange([...value, ...result]); }
+    catch (err) { setError(message(err)); } finally { setBusy(false); }
+  }
+  return <div><div className="image-picker">
+    {value.map((im, i) => <div className="thumb" key={im.publicId}><img src={im.url} alt={'Image ' + (i + 1)}/>
+      <button type="button" aria-label="Remove image" onClick={() => onChange(value.filter((_, n) => n !== i))}><X size={14}/></button></div>)}
+    {value.length < max && <label className="upload-tile"><ImagePlus size={21}/>{busy ? 'Uploading…' : 'Upload'}
+      <input type="file" accept="image/jpeg,image/png,image/webp" multiple={max > 1} disabled={busy} onChange={select}/></label>}
+  </div><ErrorBox>{error}</ErrorBox></div>;
+}
+export function Notice({ children }) { return <div className="alert success" role="status"><Check size={18}/>{children}</div>; }
+export function Total({ value }) { return <strong>{money(value)}</strong>; }

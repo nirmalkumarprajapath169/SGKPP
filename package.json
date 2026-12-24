@@ -1,0 +1,15 @@
+{
+  "name": "sgkpp-wholesale",
+  "type": "module",
+  "private": true,
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "dev:local": "node server/scripts/dev-local.js",
+    "dev": "concurrently -n api,web \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "test": "npm run test -w server && npm run test -w client",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": { "concurrently": "^9.1.2" },
+  "engines": { "node": "24.x" }
+}

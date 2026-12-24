@@ -1,0 +1,106 @@
+import { useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { ArrowRight, Box, Boxes, CheckCircle2, ChevronRight, Layers3, Package, Search, ShoppingCart, Store as StoreIcon, Tags } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import { WarehouseArt } from '../components/Brand';
+import { Badge, Empty, ErrorBox, Loading, ProductImage, Quantity } from '../components/Common';
+import { useDebounce, useResource } from '../hooks/useResource';
+import { money } from '../services/api';
+
+export function ShopStatus() {
+  const { settings } = useApp();
+  return <span className={'shop-status ' + (settings?.open ? 'open' : 'closed')}><i/>{settings ? (settings.open ? 'Shop open' : 'Shop closed') : 'Checking shop status'}</span>;
+}
+function CategoryTile({ category, index = 0 }) {
+  const Icon = [Boxes, Layers3, Package, Tags, Box][index % 5];
+  return <Link className="category-tile" to={'/catalog?category=' + category._id}>
+    <div className={'category-icon tone-' + index % 4}>{category.image?.url ? <img src={category.image.url} alt=""/> : <Icon size={23}/>}</div>
+    <span>{category.name}</span><ChevronRight size={16}/>
+  </Link>;
+}
+export function ProductCard({ product: p }) {
+  const { add } = useApp();
+  const [qty, setQty] = useState(p.moq);
+  const available = p.enabled && p.stock >= p.moq;
+  return <article className="product-card">
+    <Link to={'/products/' + p._id} className="product-visual"><ProductImage product={p}/></Link>
+    <div className="product-content">
+      <div className="product-meta"><span>{p.category?.name || 'Product'}</span><Badge tone={available ? 'green' : 'red'}>{available ? 'In stock' : 'Unavailable'}</Badge></div>
+      <Link className="product-title" to={'/products/' + p._id}>{p.name}</Link>
+      <div className="price-line"><strong>{money(p.pricePaise)}</strong><span> / {p.unit}</span></div>
+      <p className="muted">Minimum {p.moq} {p.unit}</p>
+      <div className="card-actions"><Quantity value={qty} min={p.moq} max={p.stock} onChange={setQty}/>
+        <button className="btn primary compact" disabled={!available} onClick={() => add(p, qty)}><ShoppingCart size={16}/> Add</button></div>
+    </div>
+  </article>;
+}
+function ProductGrid({ items }) { return <div className="product-grid">{items.map(p => <ProductCard key={p._id} product={p}/>)}</div>; }
+export function Home() {
+  const { settings, settingsError } = useApp();
+  const categories = useResource('/categories'), recent = useResource('/products', { limit: 8 }), featured = useResource('/products', { featured: true, limit: 4 });
+  return <>
+    <section className={'hero ' + (settings?.banner?.url ? 'has-banner' : '')} style={settings?.banner?.url ? { backgroundImage: 'linear-gradient(90deg,rgba(20,55,44,.95),rgba(20,55,44,.55)),url("' + settings.banner.url + '")' } : {}}>
+      <div className="hero-copy"><ShopStatus/><h1>Wholesale ordering,<br/>made simple.</h1>
+        <p>Explore the catalog, build your order, and collect it from the shop.</p>
+        <Link className="btn light" to="/catalog">Browse products <ArrowRight size={18}/></Link></div>
+      {!settings?.banner?.url && <WarehouseArt/>}
+    </section>
+    <ErrorBox>{settingsError}</ErrorBox>
+    <section className="section"><div className="section-heading"><div><span className="eyebrow">Explore the shop</span><h2>Browse categories</h2></div>
+      <Link className="subtle-link" to="/catalog">All products <ArrowRight size={16}/></Link></div>
+      {categories.loading ? <Loading/> : categories.error ? <ErrorBox>{categories.error}</ErrorBox> : categories.data?.length
+        ? <div className="category-grid">{categories.data.map((c, i) => <CategoryTile key={c._id} category={c} index={i}/>)}</div>
+        : <Empty title="Categories are coming soon">Shop categories will appear here when they are added.</Empty>}
+    </section>
+    {featured.data?.items?.length > 0 && <section className="section"><div className="section-heading"><div><span className="eyebrow">Shop selections</span><h2>Featured products</h2></div></div><ProductGrid items={featured.data.items}/></section>}
+    <section className="section"><div className="section-heading"><div><span className="eyebrow">Recently added</span><h2>New arrivals</h2></div>
+      <Link className="subtle-link" to="/catalog">View catalog <ArrowRight size={16}/></Link></div>
+      {recent.loading ? <Loading/> : recent.error ? <ErrorBox>{recent.error}</ErrorBox> : recent.data?.items?.length
+        ? <ProductGrid items={recent.data.items}/> : <Empty title="No products yet">New products will appear here when the shop adds them.</Empty>}
+    </section>
+    {settings && <div className="shop-info"><StoreIcon size={19}/><span>{settings.shopName}{settings.address ? ' · ' + settings.address : ''}</span>
+      {settings.phone && <a href={'tel:' + settings.phone}>{settings.phone}</a>}</div>}
+  </>;
+}
+export function Catalog() {
+  const [params, setParams] = useSearchParams();
+  const [search, setSearch] = useState(params.get('search') || '');
+  const debounced = useDebounce(search);
+  const category = params.get('category') || '', sort = params.get('sort') || 'newest', page = Number(params.get('page') || 1);
+  const categories = useResource('/categories');
+  const products = useResource('/products', { search: debounced, category: category || undefined, sort, page });
+  const update = (key, value) => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key);
+    if (key !== 'page') next.delete('page'); setParams(next); };
+  return <><div className="page-heading"><span className="eyebrow">Shop inventory</span><h1>Product catalog</h1><p>Find products and review minimum order quantities.</p></div>
+    <div className="filter-bar">
+      <div className="search-field"><Search size={18}/><input placeholder="Search by product name" value={search} onChange={e => { setSearch(e.target.value); if (page !== 1) update('page', ''); }}/></div>
+      <select aria-label="Category" value={category} onChange={e => update('category', e.target.value)}><option value="">All categories</option>
+        {categories.data?.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select>
+      <select aria-label="Sort products" value={sort} onChange={e => update('sort', e.target.value)}><option value="newest">Newest first</option><option value="name">Name A–Z</option><option value="price-asc">Price low to high</option><option value="price-desc">Price high to low</option></select>
+    </div>
+    {categories.error && <ErrorBox>{categories.error}</ErrorBox>}
+    {products.loading ? <Loading/> : products.error ? <ErrorBox>{products.error}</ErrorBox> : products.data?.items?.length
+      ? <><p className="muted">{products.data.total} products</p><ProductGrid items={products.data.items}/>
+        <div className="pagination"><button className="btn secondary" disabled={page <= 1} onClick={() => update('page', page - 1)}>Previous</button>
+          <span>Page {page} of {products.data.pages}</span><button className="btn secondary" disabled={page >= products.data.pages} onClick={() => update('page', page + 1)}>Next</button></div></>
+      : <Empty title="No matching products">Try a different search or category.</Empty>}
+  </>;
+}
+export function ProductDetails() {
+  const { id } = useParams(), { data: p, loading, error } = useResource('/products/' + id);
+  const [qty, setQty] = useState(null), [image, setImage] = useState(0);
+  const { add } = useApp();
+  if (loading) return <Loading/>;
+  if (error || !p) return <ErrorBox>{error || 'Product not found.'}</ErrorBox>;
+  const available = p.enabled && p.stock >= p.moq;
+  return <><div className="breadcrumb"><Link to="/catalog">Catalog</Link><ChevronRight size={14}/>{p.name}</div>
+    <div className="detail-grid"><div><div className="detail-image">{p.images?.[image]?.url ? <img src={p.images[image].url} alt={p.name}/> : <ProductImage product={p}/>}</div>
+      <div className="gallery">{p.images?.map((im, i) => <button className={i === image ? 'selected' : ''} key={im.publicId} onClick={() => setImage(i)} aria-label={'View image ' + (i + 1)}><img src={im.url} alt=""/></button>)}</div></div>
+      <div className="detail-copy"><span className="eyebrow">{p.category?.name}</span><h1>{p.name}</h1>
+        <Badge tone={available ? 'green' : 'red'}>{available ? 'In stock' : 'Unavailable'}</Badge>
+        <div className="detail-price">{money(p.pricePaise)} <small>/ {p.unit}</small></div><p>{p.description}</p>
+        <div className="detail-facts"><span>Minimum order <b>{p.moq} {p.unit}</b></span><span>Available stock <b>{p.stock} {p.unit}</b></span></div>
+        <div className="card-actions"><Quantity value={qty ?? p.moq} min={p.moq} max={p.stock} onChange={setQty}/>
+          <button className="btn primary" disabled={!available} onClick={() => add(p, qty ?? p.moq)}><ShoppingCart size={18}/> Add to cart</button></div>
+      </div></div></>;
+}

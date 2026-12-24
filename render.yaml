@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: sgkpp-api
+    runtime: node
+    buildCommand: npm ci
+    startCommand: npm run start -w server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: PROXY_SHARED_SECRET
+        sync: false
+      - key: CLIENT_ORIGINS
+        sync: false
+      - key: SHOP_TIMEZONE
+        value: Asia/Kolkata
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
