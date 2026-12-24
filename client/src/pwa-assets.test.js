@@ -8,7 +8,8 @@ describe('PWA assets', () => {
   it('declares SGKPP standalone identity and maskable icons', () => {
     expect(manifest.name).toBe('SGKPP');
     expect(manifest.display).toBe('standalone');
-    expect(manifest.theme_color).toBe('#173f35');
+    expect(manifest.theme_color).toBe('#080715');
+    expect(manifest.background_color).toBe('#080715');
     expect(manifest.icons).toEqual(expect.arrayContaining([
       expect.objectContaining({ sizes: '192x192', purpose: 'any' }),
       expect.objectContaining({ sizes: '512x512', purpose: 'any' }),
