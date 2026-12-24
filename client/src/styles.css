@@ -320,6 +320,11 @@ td a{color:var(--green);font-weight:650}
 .cosmic-shop .summary-row,.cosmic-shop .summary-total{border-color:rgba(219,205,255,.16);color:#eee7f8}
 .cosmic-shop .pickup-highlight{background:rgba(70,102,82,.24);border-color:rgba(170,220,185,.25)}
 .cosmic-shop .password-input input,.cosmic-shop .panel input:not([type=checkbox]):not([type=radio]),.cosmic-shop .panel textarea,.cosmic-shop .panel select{background:#f3eef9;border-color:#cfc2e2;color:#261d42}
+.cosmic-shop .panel input:not([type=checkbox]):not([type=radio]):not([type=file]),.cosmic-shop .panel textarea,.cosmic-shop .panel select{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.24);color:#fbf9ff;caret-color:#c9b4ff}
+.cosmic-shop .panel input::placeholder,.cosmic-shop .panel textarea::placeholder{color:#c4b9d6;opacity:1}
+.cosmic-shop .panel input:focus,.cosmic-shop .panel textarea:focus,.cosmic-shop .panel select:focus{border-color:#b89aff;box-shadow:0 0 0 3px rgba(184,154,255,.16)}
+.cosmic-shop .panel input:disabled{background:rgba(240,233,255,.06);color:#c2b8d2}
+.cosmic-shop .password-input button{color:#d1bdff}
 .cosmic-admin{position:relative;isolation:isolate;overflow-x:clip;background:#080715;color:#f8f5ff}
 .cosmic-admin::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse 58% 55% at 66% 22%,rgba(123,75,151,.5),transparent 72%),radial-gradient(ellipse 42% 46% at 92% 74%,rgba(104,47,90,.32),transparent 70%),radial-gradient(ellipse 54% 44% at 15% 90%,rgba(58,36,93,.4),transparent 72%),linear-gradient(180deg,#080714 0%,#100c21 58%,#160e25 100%)}
 .cosmic-admin::after{content:"";position:fixed;inset:auto 0 0;height:25vh;min-height:120px;z-index:0;pointer-events:none;opacity:.76;background:linear-gradient(0deg,#05050d 0%,#080712 45%,transparent 100%);clip-path:polygon(0 100%,0 58%,2% 57%,3% 39%,4% 59%,6% 47%,7% 66%,9% 35%,10% 58%,12% 44%,13% 62%,16% 50%,18% 69%,20% 55%,23% 71%,26% 54%,29% 68%,32% 49%,35% 67%,38% 56%,42% 73%,46% 56%,50% 68%,54% 53%,58% 72%,62% 58%,66% 70%,70% 54%,73% 67%,77% 47%,80% 65%,83% 40%,85% 62%,88% 50%,90% 68%,93% 38%,95% 62%,97% 47%,100% 60%,100% 100%)}
