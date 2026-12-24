@@ -1,0 +1,26 @@
+import { describe, it, expect } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const manifest = JSON.parse(await readFile(resolve(process.cwd(), 'public/manifest.webmanifest'), 'utf8'));
+
+describe('PWA assets', () => {
+  it('declares SGKPP standalone identity and maskable icons', () => {
+    expect(manifest.name).toBe('SGKPP');
+    expect(manifest.display).toBe('standalone');
+    expect(manifest.theme_color).toBe('#173f35');
+    expect(manifest.icons).toEqual(expect.arrayContaining([
+      expect.objectContaining({ sizes: '192x192', purpose: 'any' }),
+      expect.objectContaining({ sizes: '512x512', purpose: 'any' }),
+      expect.objectContaining({ sizes: '512x512', purpose: 'maskable' })
+    ]));
+  });
+  it.each([
+    ['icon-192.png', 192], ['icon-512.png', 512], ['icon-512-maskable.png', 512], ['apple-touch-icon.png', 180]
+  ])('provides a valid %s PNG icon', async (name, size) => {
+    const icon = await readFile(resolve(process.cwd(), 'public/icons', name));
+    expect(icon.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    expect(icon.readUInt32BE(16)).toBe(size);
+    expect(icon.readUInt32BE(20)).toBe(size);
+  });
+});

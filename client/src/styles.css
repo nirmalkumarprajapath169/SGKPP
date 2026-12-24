@@ -34,6 +34,7 @@ svg{flex-shrink:0}
 .icon-link,.icon-button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border:1px solid var(--line);background:#fff;border-radius:10px;color:var(--green)}
 .count{position:absolute;right:-5px;top:-6px;border-radius:20px;background:var(--green);color:white;font-size:.65rem;min-width:18px;padding:2px 4px;text-align:center;border:1px solid white}
 .account-link{display:flex;align-items:center;gap:7px;font-weight:650;color:var(--green);white-space:nowrap}
+.install-app{display:flex;align-items:center;gap:8px;position:relative}.install-button{white-space:nowrap}.install-help{position:relative;color:var(--green);font-size:.76rem}.install-help summary{cursor:pointer;font-weight:650;white-space:nowrap}.install-help p{position:absolute;z-index:5;right:0;top:calc(100% + 8px);width:260px;padding:13px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #20362b18;color:var(--ink);font-size:.84rem;line-height:1.5}
 .shop-nav{border-top:1px solid #edf0e9}
 .nav-inner{padding:0 34px;display:flex;gap:28px}
 .nav-inner>a{padding:12px 0 13px;font-weight:620;color:#5e6d63;font-size:.93rem;border-bottom:3px solid transparent}
@@ -229,3 +230,5 @@ td a{color:var(--green);font-weight:650}
   .toast{max-width:calc(100vw - 32px)}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;scroll-behavior:auto!important}}
+
+@media(max-width:720px){.install-app{gap:4px}.install-button{font-size:.75rem;padding:7px 9px;min-height:34px}.install-help{font-size:.68rem}.install-help p{right:-80px}}

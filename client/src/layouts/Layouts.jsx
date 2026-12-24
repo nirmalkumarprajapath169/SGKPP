@@ -5,6 +5,7 @@ import { useApp } from '../context/AppContext';
 import { BrandMark } from '../components/Brand';
 import { api } from '../services/api';
 import { useEffect } from 'react';
+import { InstallApp } from '../components/InstallApp';
 export function Brand() {
   const { settings } = useApp();
   return <Link to="/" className="brand">
@@ -31,6 +32,7 @@ export function ShopLayout() {
       {user && <form className="header-search" onSubmit={go}><Search size={19}/><input aria-label="Search products" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/>
         <button aria-label="Submit search"><span>Search</span></button></form>}
       <div className="header-actions">
+        <InstallApp/>
         {user && <Link className="icon-link" to="/cart" aria-label={'Cart, ' + cart.length + ' products'}><ShoppingCart size={22}/>{cart.length > 0 && <b className="count">{cart.length}</b>}</Link>}
         {user && <Link className="icon-link notification-link" to="/notifications" aria-label="Notifications"><Bell size={21}/>{unread > 0 && <b className="count">{unread > 99 ? '99+' : unread}</b>}</Link>}
         <Link className="account-link" aria-label={user ? 'Account profile' : 'Sign in'} to={user ? '/profile' : '/login'}><UserRound size={19}/><span>{user ? user.name.split(' ')[0] : 'Sign in'}</span></Link>
@@ -66,7 +68,7 @@ export function AdminLayout() {
       <Link className="back-shop" to="/"><ShoppingBag size={18}/> View storefront</Link>
     </aside>
     <div className="admin-body"><header className="admin-top"><button className="icon-button admin-menu" aria-label="Toggle sidebar" onClick={() => setOpen(!open)}><Menu/></button>
-      <div className="admin-top-title"><Box size={19}/> Shop workspace</div><div className="admin-person"><UserRound size={17}/>{user?.name}<button className="text-button" onClick={signOut}>Sign out</button></div></header>
+      <div className="admin-top-title"><Box size={19}/> Shop workspace</div><div className="admin-person"><InstallApp/><UserRound size={17}/>{user?.name}<button className="text-button" onClick={signOut}>Sign out</button></div></header>
       <main className="admin-main"><Outlet/></main></div>
     {toast && <div className="toast" role="status">{toast}</div>}
   </div>;
