@@ -357,6 +357,11 @@ td a{color:var(--green);font-weight:650}
 .cosmic-admin label{color:#e9e2f4}
 .cosmic-admin .btn.primary{background:#512cb3;color:#fff}.cosmic-admin .btn.primary:hover{background:#633bd0}
 .cosmic-admin .btn.secondary{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.32);color:#f5f0ff}
+.cosmic-admin .badge{background:rgba(240,233,255,.1);border:1px solid rgba(223,208,255,.2);color:#e9e2f4}
+.cosmic-admin .badge.amber{background:rgba(194,127,33,.18);border-color:rgba(255,209,133,.3);color:#ffdda6}
+.cosmic-admin .badge.blue{background:rgba(80,125,200,.18);border-color:rgba(174,202,255,.3);color:#d3e2ff}
+.cosmic-admin .badge.green{background:rgba(74,156,104,.2);border-color:rgba(174,231,188,.3);color:#c2f1cd}
+.cosmic-admin .badge.red{background:rgba(190,76,82,.2);border-color:rgba(255,192,197,.3);color:#ffd0d3}
 .cosmic-admin .upload-tile{background:rgba(115,81,181,.18);border-color:rgba(195,174,242,.45);color:#e6dcff}
 .cosmic-admin .recharts-cartesian-axis-tick-value{fill:#d0c6dd}
 .cosmic-admin .recharts-cartesian-grid line{stroke:rgba(219,205,255,.18)}
