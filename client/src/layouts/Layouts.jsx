@@ -31,22 +31,22 @@ export function ShopLayout() {
     <CosmicBackdrop/>
     <header className="shop-header"><div className="header-inner">
       <Brand/>
-      <form className="header-search" onSubmit={go}><Search size={19}/><input aria-label="Search products" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/>
-        <button aria-label="Submit search"><span>Search</span></button></form>
+      {user && <form className="header-search" onSubmit={go}><Search size={19}/><input aria-label="Search products" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/>
+        <button aria-label="Submit search"><span>Search</span></button></form>}
       <div className="header-actions">
-        <InstallApp/>
+        {user && <InstallApp/>}
         {user && <Link className="icon-link" to="/cart" aria-label={'Cart, ' + cart.length + ' products'}><ShoppingCart size={22}/>{cart.length > 0 && <b className="count">{cart.length}</b>}</Link>}
         {user && <Link className="icon-link notification-link" to="/notifications" aria-label="Notifications"><Bell size={21}/>{unread > 0 && <b className="count">{unread > 99 ? '99+' : unread}</b>}</Link>}
-        <Link className="account-link" aria-label={user ? 'Account profile' : 'Sign in'} to={user ? '/profile' : '/login'}><UserRound size={19}/><span>{user ? user.name.split(' ')[0] : 'Sign in'}</span></Link>
-        <button className="mobile-menu icon-button" aria-label="Toggle navigation" onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>
+        {user && <Link className="account-link" aria-label="Account profile" to="/profile"><UserRound size={19}/><span>{user.name.split(' ')[0]}</span></Link>}
+        {user && <button className="mobile-menu icon-button" aria-label="Toggle navigation" onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>}
       </div>
     </div>
-    <nav className={'shop-nav ' + (menu ? 'is-open' : '')}><div className="nav-inner" onClick={() => setMenu(false)}>
+    {user && <nav className={'shop-nav ' + (menu ? 'is-open' : '')}><div className="nav-inner" onClick={() => setMenu(false)}>
       <NavLink to="/" end>Home</NavLink><NavLink to="/catalog">Product catalog</NavLink>
       {user?.role === 'customer' && <NavLink to="/orders">My orders</NavLink>}
       {user?.role === 'admin' && <NavLink to="/admin">Admin dashboard</NavLink>}
       <form className="mobile-search" onSubmit={go}><Search size={18}/><input aria-label="Search products on mobile" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/><button>Go</button></form>
-    </div></nav></header>
+    </div></nav>}</header>
     <main className="shop-main"><Outlet/></main>
     <footer className="shop-footer"><span>{'© ' + new Date().getFullYear() + ' ' + (settings?.shopName || 'SGKPP Wholesale')}</span><span>Wholesale ordering portal</span></footer>
     {toast && <div className="toast" role="status">{toast}</div>}

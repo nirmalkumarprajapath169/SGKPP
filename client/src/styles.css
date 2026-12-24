@@ -298,6 +298,16 @@ td a{color:var(--green);font-weight:650}
 .cosmic-shop .shop-main>.btn.secondary{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.32);color:#f5f0ff}
 .cosmic-shop .page-heading p,.cosmic-shop .muted{color:#d0c6dd}.cosmic-shop .search-field,.cosmic-shop .filter-bar select{background:#eee8f7;border-color:#d7cce9;color:#261d42}
 .cosmic-shop .empty{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.2);color:#ded5eb}
+.cosmic-shop .panel{background:rgba(24,19,43,.9);border-color:rgba(219,205,255,.23);color:#f7f3ff;box-shadow:0 9px 28px #02010b38;backdrop-filter:blur(10px)}
+.cosmic-shop .panel h2,.cosmic-shop .detail-copy h1{color:#fbf9ff}
+.cosmic-shop .detail-copy{background:rgba(24,19,43,.9);border-color:rgba(219,205,255,.23);color:#f7f3ff;box-shadow:0 9px 28px #02010b38}
+.cosmic-shop .detail-copy p,.cosmic-shop .detail-copy .muted,.cosmic-shop .detail-facts span{color:#d0c6dd}
+.cosmic-shop .detail-facts{border-color:rgba(219,205,255,.2)}.cosmic-shop .detail-facts b{color:#fbf9ff}
+.cosmic-shop label,.cosmic-shop .password-field>label{color:#e9e2f4}
+.cosmic-shop .auth-switch{color:#d4c9e5}.cosmic-shop .auth-switch a{color:#c6a6ff}
+.cosmic-shop .summary-row,.cosmic-shop .summary-total{border-color:rgba(219,205,255,.16);color:#eee7f8}
+.cosmic-shop .pickup-highlight{background:rgba(70,102,82,.24);border-color:rgba(170,220,185,.25)}
+.cosmic-shop .password-input input,.cosmic-shop .panel input:not([type=checkbox]):not([type=radio]),.cosmic-shop .panel textarea,.cosmic-shop .panel select{background:#f3eef9;border-color:#cfc2e2;color:#261d42}
 @media(min-width:1440px){.cosmic-shop .product-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}}
 @media(min-width:761px) and (max-width:1023px){.cosmic-shop .product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
 @media(max-width:760px){
