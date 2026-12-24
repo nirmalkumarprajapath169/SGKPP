@@ -1,10 +1,10 @@
 export function BrandMark({ size = 38 }) {
   return <svg width={size} height={size} viewBox="0 0 40 40" fill="none" aria-hidden="true">
-    <rect width="40" height="40" rx="11" fill="#19483B"/>
-    <path d="M8 14.5 20 8l12 6.5L20 21 8 14.5Z" fill="#F4C982"/>
-    <path d="M8 17.5 18.5 23.3V33L8 27V17.5Z" fill="#D79A4B"/>
-    <path d="M32 17.5 21.5 23.3V33L32 27V17.5Z" fill="#F4C982"/>
-    <path d="m15 11 12 6.5v5l-3 1.7v-5.1l-12-6.5" fill="#19483B"/>
+    <rect width="40" height="40" rx="11" fill="#512CB3"/>
+    <path d="M8 14.5 20 8l12 6.5L20 21 8 14.5Z" fill="#E6D9FF"/>
+    <path d="M8 17.5 18.5 23.3V33L8 27V17.5Z" fill="#B89AFF"/>
+    <path d="M32 17.5 21.5 23.3V33L32 27V17.5Z" fill="#D3C0FF"/>
+    <path d="m15 11 12 6.5v5l-3 1.7v-5.1l-12-6.5" fill="#351A83"/>
   </svg>;
 }
 export function WarehouseArt() {
