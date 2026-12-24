@@ -283,6 +283,14 @@ td a{color:var(--green);font-weight:650}
 .cosmic-shop .quantity{border-color:#c8badf;background:#f2edfa;border-radius:999px;box-shadow:0 2px 5px #27124a14}
 .cosmic-shop .quantity button{background:transparent;color:#3d238c;font-weight:750}
 .cosmic-shop .shop-info{color:#d7cde9}.cosmic-shop .shop-footer{border-color:rgba(229,216,255,.15);color:#c2b8d2}
+.cosmic-shop .notification{background:rgba(24,19,43,.88);border-color:rgba(219,205,255,.22);color:#f7f3ff;backdrop-filter:blur(10px);box-shadow:0 8px 25px #02010b38}
+.cosmic-shop .notification.unread{border-left-color:#b89aff}
+.cosmic-shop .notification>svg{color:#c7afff}
+.cosmic-shop .notification strong{color:#fbf9ff;line-height:1.45}
+.cosmic-shop .notification small{color:#c9bfdc}
+.cosmic-shop .notification a{color:#c9b4ff}
+.cosmic-shop .notification .text-button{color:#d5c4ff}
+.cosmic-shop .shop-main>.btn.secondary{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.32);color:#f5f0ff}
 .cosmic-shop .page-heading p,.cosmic-shop .muted{color:#d0c6dd}.cosmic-shop .search-field,.cosmic-shop .filter-bar select{background:#eee8f7;border-color:#d7cce9;color:#261d42}
 .cosmic-shop .empty{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.2);color:#ded5eb}
 @media(max-width:760px){
