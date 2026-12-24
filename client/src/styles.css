@@ -353,7 +353,11 @@ td a{color:var(--green);font-weight:650}
 .cosmic-admin th{background:rgba(112,82,170,.25);color:#ded4f1}
 .cosmic-admin th,.cosmic-admin td{border-color:rgba(219,205,255,.14)}
 .cosmic-admin td{color:#eee7f8}.cosmic-admin tr:last-child td{border-color:transparent}
-.cosmic-admin .table-input,.cosmic-admin .search-field,.cosmic-admin .filter-bar select,.cosmic-admin input:not([type=checkbox]):not([type=radio]):not([type=file]),.cosmic-admin textarea,.cosmic-admin select{background:#f3eef9;border-color:#cfc2e2;color:#261d42}
+.cosmic-admin .table-input,.cosmic-admin .search-field,.cosmic-admin .filter-bar select,.cosmic-admin input:not([type=checkbox]):not([type=radio]):not([type=file]),.cosmic-admin textarea,.cosmic-admin select{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.24);color:#fbf9ff;caret-color:#c9b4ff}
+.cosmic-admin input::placeholder,.cosmic-admin textarea::placeholder{color:#c4b9d6;opacity:1}
+.cosmic-admin input:focus,.cosmic-admin textarea:focus,.cosmic-admin select:focus{border-color:#b89aff;box-shadow:0 0 0 3px rgba(184,154,255,.16)}
+.cosmic-admin input[type=date],.cosmic-admin input[type=time],.cosmic-admin select{color-scheme:dark}
+.cosmic-admin input[type=checkbox]{accent-color:#9367e8}
 .cosmic-admin label{color:#e9e2f4}
 .cosmic-admin .btn.primary{background:#512cb3;color:#fff}.cosmic-admin .btn.primary:hover{background:#633bd0}
 .cosmic-admin .btn.secondary{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.32);color:#f5f0ff}

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Bell, Box, ClipboardList, LayoutDashboard, Menu, Package, Search, Settings, ShoppingBag, ShoppingCart, Tags, Users, UserRound, X } from 'lucide-react';
+import { Bell, Menu, Search, ShoppingCart, UserRound, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BrandMark } from '../components/Brand';
 import { api } from '../services/api';
@@ -53,10 +53,10 @@ export function ShopLayout() {
   </div>;
 }
 const adminLinks = [
-  ['/admin', 'Overview', LayoutDashboard], ['/admin/products', 'Products', Package],
-  ['/admin/categories', 'Categories', Tags], ['/admin/orders', 'Orders', ClipboardList],
-  ['/admin/customers', 'Customers', Users], ['/admin/settings', 'Shop settings', Settings],
-  ['/notifications', 'Notifications', Bell]
+  ['/admin', 'Overview'], ['/admin/products', 'Products'],
+  ['/admin/categories', 'Categories'], ['/admin/orders', 'Orders'],
+  ['/admin/customers', 'Customers'], ['/admin/settings', 'Shop settings'],
+  ['/notifications', 'Notifications']
 ];
 export function AdminLayout() {
   const { user, signOut, toast } = useApp();
@@ -67,11 +67,11 @@ export function AdminLayout() {
     <aside className={'admin-sidebar ' + (open ? 'show' : '')}>
       <button className="sidebar-close icon-button" aria-label="Close sidebar" onClick={() => setOpen(false)}><X/></button>
       <Brand/><div className="sidebar-label">Workspace</div>
-      <nav>{adminLinks.map(([path, label, Icon]) => <NavLink key={path} to={path} end={path === '/admin'} onClick={() => setOpen(false)}><Icon size={19}/>{label}</NavLink>)}</nav>
-      <Link className="back-shop" to="/"><ShoppingBag size={18}/> View storefront</Link>
+      <nav>{adminLinks.map(([path, label]) => <NavLink key={path} to={path} end={path === '/admin'} onClick={() => setOpen(false)}>{label}</NavLink>)}</nav>
+      <Link className="back-shop" to="/">View storefront</Link>
     </aside>
     <div className="admin-body"><header className="admin-top"><button className="icon-button admin-menu" aria-label="Toggle sidebar" onClick={() => setOpen(!open)}><Menu/></button>
-      <div className="admin-top-title"><Box size={19}/> Shop workspace</div><div className="admin-person"><InstallApp/><UserRound size={17}/>{user?.name}<button className="text-button" onClick={signOut}>Sign out</button></div></header>
+      <div className="admin-top-title">Shop workspace</div><div className="admin-person"><InstallApp/>{user?.name}<button className="text-button" onClick={signOut}>Sign out</button></div></header>
       <main className="admin-main"><Outlet/></main></div>
     {toast && <div className="toast" role="status">{toast}</div>}
   </div>;
