@@ -15,7 +15,7 @@ export function authRoutes(auth) {
     const phoneAliases = [data.phone, '+91' + data.phone, '91' + data.phone];
     if (await User.exists({ phone: { $in: phoneAliases } })) fail(409, 'An account with that mobile number already exists.');
     const passwordHash = await bcrypt.hash(data.password, 12);
-    const user = await User.create({ name: data.name, email: data.email, phone: data.phone, passwordHash, role: 'customer' });
+    const user = await User.create({ name: data.name, phone: data.phone, passwordHash, role: 'customer' });
     await auth.issue(res, user);
     res.status(201).json(safeUser(user));
   });

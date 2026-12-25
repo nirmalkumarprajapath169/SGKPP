@@ -29,7 +29,8 @@ beforeAll(async () => {
   await User.create({ name: 'Owner', email: 'owner@example.com', passwordHash: await bcrypt.hash(password, 12), role: 'admin' });
   admin = makeAgent(); customer = makeAgent(); other = makeAgent();
   await mutate(admin, 'post', '/auth/login', { identifier: 'owner@example.com', password }).expect(200);
-  await mutate(customer, 'post', '/auth/register', { name: 'Buyer', email: 'buyer@example.com', phone: '9876543210', password }).expect(201);
+  await User.create({ name: 'Buyer', email: 'buyer@example.com', phone: '9876543210', passwordHash: await bcrypt.hash(password, 12), role: 'customer' });
+  await mutate(customer, 'post', '/auth/login', { identifier: '9876543210', password }).expect(200);
   await mutate(other, 'post', '/auth/register', { name: 'Other', phone: '9876543211', password }).expect(201);
   pickupStart = (await customer.get('/api/orders/pickup-slots').expect(200)).body.slots[2].startsAt;
   category = (await mutate(admin, 'post', '/categories', { name: 'Stationery' }).expect(201)).body;
@@ -40,8 +41,8 @@ afterAll(async () => { await mongoose.disconnect(); if (db) await db.stop(); });
 
 describe('wholesale API', () => {
   it('rejects duplicate registration, role injection and invalid credentials', async () => {
-    await mutate(makeAgent(), 'post', '/auth/register', { name: 'Buyer', email: 'buyer@example.com', phone: '9876543210', password }).expect(409);
-    await mutate(makeAgent(), 'post', '/auth/register', { name: 'X', email: 'x@example.com', phone: '9876543212', password, role: 'admin' }).expect(400);
+    await mutate(makeAgent(), 'post', '/auth/register', { name: 'Buyer', phone: '9876543210', password }).expect(409);
+    await mutate(makeAgent(), 'post', '/auth/register', { name: 'X', phone: '9876543212', password, role: 'admin' }).expect(400);
     await mutate(makeAgent(), 'post', '/auth/login', { identifier: 'buyer@example.com', password: 'wrong' }).expect(401);
     const a = makeAgent(); await mutate(a, 'post', '/auth/login', { identifier: '9876543211', password }).expect(200);
     const me = await a.get('/api/auth/me').expect(200);
@@ -53,6 +54,8 @@ describe('wholesale API', () => {
       name: 'Formatted Mobile', phone: '+91 98765 43212', password: 'safe-password-123'
     }).expect(201);
     expect(created.body.phone).toBe('9876543212');
+    expect(created.body.email).toBeUndefined();
+    await mutate(makeAgent(), 'post', '/auth/register', { name: 'Email Not Accepted', email: 'new@example.com', phone: '9876543214', password }).expect(400);
     await mutate(makeAgent(), 'post', '/auth/register', { name: 'Duplicate Mobile', phone: '91 98765 43212', password }).expect(409);
     await mutate(makeAgent(), 'post', '/auth/register', { name: 'Bad Mobile', phone: '1234567890', password }).expect(400);
     const byPlusNineOne = await mutate(makeAgent(), 'post', '/auth/login', { identifier: '+91 98765 43212', password: 'safe-password-123' }).expect(200);

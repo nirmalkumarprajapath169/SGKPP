@@ -16,7 +16,7 @@ export const password = z.string().min(10).max(72).refine(s => Buffer.byteLength
 export const identifier = z.union([email, indianMobile]);
 export const integer = (min, max = 1000000000) => z.number().int().min(min).max(max);
 export const registerSchema = z.object({
-  name: text(), email: email.optional(), phone: indianMobile, password
+  name: text(), phone: indianMobile, password
 }).strict();
 export const loginSchema = z.object({ identifier, password: z.string().min(1).max(72) }).strict();
 export const mediaSchema = z.object({ url: z.string().url().max(1000), publicId: z.string().regex(/^sgkpp\/[\w/-]+$/) }).strict();

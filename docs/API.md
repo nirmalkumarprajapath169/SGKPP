@@ -6,7 +6,7 @@ All paths below are relative to `/api`. JSON is used except for image uploads. E
 
 | Method | Path | Access | Body |
 | --- | --- | --- | --- |
-| POST | /auth/register | Public | name, 10-digit Indian phone, optional email, password |
+| POST | /auth/register | Public | name, 10-digit Indian phone, password (email is not accepted for new customer registration) |
 | POST | /auth/login | Public | identifier (Indian mobile, or email for existing accounts/admins), password |
 | GET | /auth/me | Signed in | None |
 | POST | /auth/logout | Signed in | Empty object |

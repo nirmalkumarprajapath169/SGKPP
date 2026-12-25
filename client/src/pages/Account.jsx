@@ -7,7 +7,7 @@ import { ErrorBox, Notice } from '../components/Common';
 
 export function AuthPage({ register = false }) {
   const { user, acceptSession, notify } = useApp();
-  const [form, setForm] = useState({ name: '', phone: '', email: '', identifier: '', password: '' }), [error, setError] = useState(''), [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ name: '', phone: '', identifier: '', password: '' }), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const navigate = useNavigate(), location = useLocation();
   const destination = location.state?.from || '/';
@@ -16,7 +16,7 @@ export function AuthPage({ register = false }) {
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError('');
     try {
-      const payload = register ? { name: form.name, phone: form.phone, ...(form.email.trim() ? { email: form.email.trim() } : {}), password: form.password }
+      const payload = register ? { name: form.name, phone: form.phone, password: form.password }
         : { identifier: form.identifier.trim(), password: form.password };
       const { data } = await api.post('/auth/' + (register ? 'register' : 'login'), payload);
       acceptSession(data); notify(register ? 'Account created' : 'Signed in');
@@ -31,8 +31,10 @@ export function AuthPage({ register = false }) {
     {register && <label>Full name<input required maxLength={100} autoComplete="name" {...field('name')}/></label>}
     {register ? <>
       <label>10-digit Indian mobile number<input required type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" {...field('phone')}/></label>
-      <label>Email <span className="muted">(optional)</span><input type="email" autoComplete="email" {...field('email')}/></label>
-    </> : <label>Mobile number or existing account email<input required autoComplete="username" {...field('identifier')}/></label>}
+    </> : <>
+      <label>10-digit Indian mobile number<input required autoComplete="username" placeholder="98765 43210" {...field('identifier')}/></label>
+      <small className="muted">Existing customer accounts and shop admins can still sign in with their saved email.</small>
+    </>}
     <div className="password-field"><label htmlFor="auth-password">Password</label>
       <div className="password-input"><input id="auth-password" required type={showPassword ? 'text' : 'password'} minLength={register ? 10 : 1} maxLength={72} autoComplete={register ? 'new-password' : 'current-password'} {...field('password')}/>
         <button type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}>{showPassword ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
