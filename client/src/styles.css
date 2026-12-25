@@ -189,8 +189,9 @@ td a{color:var(--green);font-weight:650}
   .sidebar-backdrop{display:block;position:fixed;inset:0;background:#12382e55;z-index:9;border:0}
   .sidebar-close{display:inline-flex;align-self:flex-end;margin-bottom:8px}
   .header-inner{padding:13px 16px;gap:10px;justify-content:space-between}.brand strong{font-size:1rem}.brand small{font-size:.61rem}
-  .brand svg,.brand-logo{width:35px;height:35px}.header-search,.account-link span{display:none}
-  .header-actions{gap:7px}.account-link{width:35px;height:38px;justify-content:center}
+  .brand svg,.brand-logo{width:35px;height:35px}.header-search{display:none}
+  .header-actions{gap:7px}.account-link{width:auto;min-width:36px;height:36px;padding:0 8px;justify-content:center;gap:5px;border:1px solid rgba(231,220,255,.35);border-radius:999px;background:rgba(240,233,255,.1);color:#faf7ff}
+  .account-link span{display:block;max-width:76px;overflow:hidden;text-overflow:ellipsis;font-size:.77rem}
   .icon-link,.icon-button{width:36px;height:36px}.mobile-menu,.admin-menu{display:inline-flex}
   .shop-nav{display:none}.shop-nav.is-open{display:block}.nav-inner{padding:8px 16px;gap:12px;flex-wrap:wrap}
   .nav-inner>a{padding:7px 0}.mobile-search{display:flex;width:100%;padding:5px 8px}
@@ -508,3 +509,26 @@ html[data-theme="day"] .toast{background:#155c89;color:#fff;box-shadow:0 8px 24p
 html[data-theme="day"] .cosmic-admin .sidebar-backdrop{background:rgba(19,53,86,.25)}
 html[data-theme="day"] input:-webkit-autofill,html[data-theme="day"] input:-webkit-autofill:hover,html[data-theme="day"] input:-webkit-autofill:focus{ -webkit-text-fill-color:#173556;caret-color:#0875b0;box-shadow:0 0 0 1000px #eaf7ff inset;transition:background-color 9999s ease-out }
 @media(prefers-reduced-motion:reduce){html[data-theme="day"] .cosmic-shop::after,html[data-theme="day"] .cosmic-admin::after{animation:none}}
+
+/* Phone app shell: persistent tab navigation and device-safe spacing. */
+.mobile-app-nav,.mobile-admin-nav{display:none}
+@media(max-width:760px){
+  .cosmic-shop>.shop-header{position:sticky;top:0;z-index:6}
+  .cosmic-shop .shop-main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .cosmic-shop .shop-footer{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .mobile-app-nav,.mobile-admin-nav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:rgba(13,10,28,.91);border-top:1px solid rgba(223,208,255,.2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .mobile-app-nav>a,.mobile-admin-nav>a,.mobile-admin-nav>button{position:relative;display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:12px;background:transparent;color:#bdb3d0;font-size:.65rem;font-weight:650;line-height:1.1}
+  .mobile-app-nav svg,.mobile-admin-nav svg{width:20px;height:20px;stroke-width:1.9}
+  .mobile-app-nav>a.active,.mobile-admin-nav>a.active{background:rgba(105,72,166,.32);color:#f6f0ff}
+  .mobile-nav-count{position:absolute;top:1px;left:calc(50% + 6px);min-width:15px;padding:2px 4px;border-radius:20px;background:#e72756;color:#fff;font-size:.57rem;text-align:center;line-height:1}
+  .admin-body{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  .mobile-admin-nav{grid-template-columns:repeat(4,minmax(0,1fr));background:rgba(13,10,28,.94)}
+  .mobile-admin-nav>button{font:inherit;cursor:pointer}
+}
+@media(max-width:760px) and (display-mode:standalone){
+  .cosmic-shop>.shop-header{padding-top:env(safe-area-inset-top)}
+}
+html[data-theme="day"] .mobile-app-nav,html[data-theme="day"] .mobile-admin-nav{background:rgba(244,251,255,.93);border-top-color:rgba(79,151,198,.3);box-shadow:0 -8px 25px rgba(32,101,144,.1)}
+html[data-theme="day"] .mobile-app-nav>a,html[data-theme="day"] .mobile-admin-nav>a,html[data-theme="day"] .mobile-admin-nav>button{color:#456781}
+html[data-theme="day"] .mobile-app-nav>a.active,html[data-theme="day"] .mobile-admin-nav>a.active{background:rgba(22,135,200,.13);color:#096fa9}
+html[data-theme="day"] .cosmic-shop .account-link{background:rgba(255,255,255,.58);border:1px solid rgba(67,145,196,.4);border-radius:999px;padding:0 10px;color:#111!important}

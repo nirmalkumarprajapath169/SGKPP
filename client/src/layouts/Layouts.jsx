@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Bell, Menu, Search, ShoppingCart, UserRound, X } from 'lucide-react';
+import { Bell, ClipboardList, Home, LayoutDashboard, Menu, MoreHorizontal, PackageSearch, Search, ShoppingCart, UserRound, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { BrandMark } from '../components/Brand';
 import { api } from '../services/api';
@@ -35,7 +35,7 @@ export function ShopLayout() {
       {user && <form className="header-search" onSubmit={go}><Search size={19}/><input aria-label="Search products" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/>
         <button aria-label="Submit search"><span>Search</span></button></form>}
       <div className="header-actions">
-        {user && <InstallApp/>}
+        <InstallApp/>
         <ThemeToggle/>
         {user && <Link className="icon-link" to="/cart" aria-label={'Cart, ' + cart.length + ' products'}><ShoppingCart size={22}/>{cart.length > 0 && <b className="count">{cart.length}</b>}</Link>}
         {user && <Link className="icon-link notification-link" to="/notifications" aria-label="Notifications"><Bell size={21}/>{unread > 0 && <b className="count">{unread > 99 ? '99+' : unread}</b>}</Link>}
@@ -51,6 +51,18 @@ export function ShopLayout() {
     </div></nav>}</header>
     <main className="shop-main"><Outlet/></main>
     <footer className="shop-footer"><span>{'© ' + new Date().getFullYear() + ' ' + (settings?.shopName || 'Shree Sundha Plast')}</span><span>Wholesale ordering portal</span></footer>
+    {user && <nav className="mobile-app-nav" aria-label="Main navigation">
+      <NavLink to="/" end><Home/><span>Home</span></NavLink>
+      <NavLink to="/catalog"><PackageSearch/><span>Catalog</span></NavLink>
+      {user.role === 'customer' ? <>
+        <NavLink to="/cart"><ShoppingCart/><span>Cart</span>{cart.length > 0 && <b className="mobile-nav-count">{cart.length > 99 ? '99+' : cart.length}</b>}</NavLink>
+        <NavLink to="/orders"><ClipboardList/><span>Orders</span></NavLink>
+      </> : <>
+        <NavLink to="/admin"><LayoutDashboard/><span>Admin</span></NavLink>
+        <NavLink to="/notifications"><Bell/><span>Updates</span>{unread > 0 && <b className="mobile-nav-count">{unread > 99 ? '99+' : unread}</b>}</NavLink>
+      </>}
+      <NavLink to="/profile"><UserRound/><span>Account</span></NavLink>
+    </nav>}
     {toast && <div className="toast" role="status">{toast}</div>}
   </div>;
 }
@@ -74,7 +86,14 @@ export function AdminLayout() {
     </aside>
     <div className="admin-body"><header className="admin-top"><button className="icon-button admin-menu" aria-label="Toggle sidebar" onClick={() => setOpen(!open)}><Menu/></button>
       <div className="admin-top-title">Shop workspace</div><div className="admin-person"><InstallApp/><ThemeToggle/>{user?.name}<button className="text-button" onClick={signOut}>Sign out</button></div></header>
-      <main className="admin-main"><Outlet/></main></div>
+      <main className="admin-main"><Outlet/></main>
+      <nav className="mobile-admin-nav" aria-label="Admin navigation">
+        <NavLink to="/admin" end><LayoutDashboard/><span>Overview</span></NavLink>
+        <NavLink to="/admin/products"><PackageSearch/><span>Products</span></NavLink>
+        <NavLink to="/admin/orders"><ClipboardList/><span>Orders</span></NavLink>
+        <button type="button" onClick={() => setOpen(true)}><MoreHorizontal/><span>More</span></button>
+      </nav>
+    </div>
     {toast && <div className="toast" role="status">{toast}</div>}
   </div>;
 }
