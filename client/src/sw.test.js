@@ -21,7 +21,7 @@ describe('PWA service worker', () => {
     let installPromise;
     listeners.install({ waitUntil: promise => { installPromise = promise; } });
     await installPromise;
-    expect(cache.addAll).toHaveBeenCalledWith(expect.arrayContaining(['/index.html', '/manifest.webmanifest?v=cosmic-logo-2', '/icons/icon-512-maskable.png?v=cosmic-logo-2']));
+    expect(cache.addAll).toHaveBeenCalledWith(expect.arrayContaining(['/index.html', '/manifest.webmanifest?v=shree-sundha-plast-v1', '/icons/icon-512-maskable.png?v=shree-sundha-plast-v1']));
     let activatePromise;
     listeners.activate({ waitUntil: promise => { activatePromise = promise; } });
     await activatePromise;

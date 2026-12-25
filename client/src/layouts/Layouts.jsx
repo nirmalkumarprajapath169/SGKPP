@@ -12,7 +12,7 @@ export function Brand() {
   const { settings } = useApp();
   return <Link to="/" className="brand">
     {settings?.logo?.url ? <img className="brand-logo" src={settings.logo.url} alt=""/> : <BrandMark/>}
-    <span><strong>{settings?.shopName || 'SGKPP Wholesale'}</strong><small>Wholesale portal</small></span>
+    <span><strong>{settings?.shopName || 'Shree Sundha Plast'}</strong><small>Wholesale portal</small></span>
   </Link>;
 }
 export function ShopLayout() {
@@ -50,7 +50,7 @@ export function ShopLayout() {
       <form className="mobile-search" onSubmit={go}><Search size={18}/><input aria-label="Search products on mobile" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/><button>Go</button></form>
     </div></nav>}</header>
     <main className="shop-main"><Outlet/></main>
-    <footer className="shop-footer"><span>{'© ' + new Date().getFullYear() + ' ' + (settings?.shopName || 'SGKPP Wholesale')}</span><span>Wholesale ordering portal</span></footer>
+    <footer className="shop-footer"><span>{'© ' + new Date().getFullYear() + ' ' + (settings?.shopName || 'Shree Sundha Plast')}</span><span>Wholesale ordering portal</span></footer>
     {toast && <div className="toast" role="status">{toast}</div>}
   </div>;
 }

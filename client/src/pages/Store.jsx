@@ -40,7 +40,7 @@ export function Home() {
   const categories = useResource('/categories'), recent = useResource('/products', { limit: 8 }), featured = useResource('/products', { featured: true, limit: 4 });
   return <>
     <section className={'hero ' + (settings?.banner?.url ? 'has-banner' : '')} style={settings?.banner?.url ? { backgroundImage: 'linear-gradient(90deg,rgba(10,9,25,.88),rgba(10,9,25,.3)),url("' + settings.banner.url + '")' } : {}}>
-      <div className="hero-copy"><span className="eyebrow hero-eyebrow">SGKPP WHOLESALE</span>
+      <div className="hero-copy"><span className="eyebrow hero-eyebrow">SHREE SUNDHA PLAST</span>
         <h1>Discover Amazing<br/><span className="hero-product-word">Products</span></h1>
         <p>Shop smart. Live better.</p>
         <div className="hero-actions"><a className="btn primary" href="#new-arrivals"><Sparkles size={18}/> New Arrivals</a>

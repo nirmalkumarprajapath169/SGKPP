@@ -5,8 +5,9 @@ import { resolve } from 'node:path';
 const manifest = JSON.parse(await readFile(resolve(process.cwd(), 'public/manifest.webmanifest'), 'utf8'));
 
 describe('PWA assets', () => {
-  it('declares SGKPP standalone identity and maskable icons', () => {
-    expect(manifest.name).toBe('SGKPP');
+  it('declares the Shree Sundha Plast standalone identity and maskable icons', () => {
+    expect(manifest.name).toBe('Shree Sundha Plast');
+    expect(manifest.short_name).toBe('Shree Sundha Plast');
     expect(manifest.display).toBe('standalone');
     expect(manifest.theme_color).toBe('#080715');
     expect(manifest.background_color).toBe('#080715');

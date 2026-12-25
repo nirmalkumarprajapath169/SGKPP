@@ -40,6 +40,13 @@ beforeAll(async () => {
 afterAll(async () => { await mongoose.disconnect(); if (db) await db.stop(); });
 
 describe('wholesale API', () => {
+  it('shows the new brand for legacy SGKPP shop names', async () => {
+    await ShopSettings.updateOne({ _id: 'shop' }, { $set: { shopName: 'SGKPP Wholesale' } });
+    await request(app).get('/api/settings').expect(200).expect(({ body }) => {
+      expect(body.shopName).toBe('Shree Sundha Plast');
+    });
+    await ShopSettings.updateOne({ _id: 'shop' }, { $set: { shopName: 'Shree Sundha Plast' } });
+  });
   it('rejects duplicate registration, role injection and invalid credentials', async () => {
     await mutate(makeAgent(), 'post', '/auth/register', { name: 'Buyer', phone: '9876543210', password }).expect(409);
     await mutate(makeAgent(), 'post', '/auth/register', { name: 'X', phone: '9876543212', password, role: 'admin' }).expect(400);

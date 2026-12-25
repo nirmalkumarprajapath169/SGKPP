@@ -12,7 +12,11 @@ export function catalogRoutes(auth, config) {
   const manage = [auth.requireAuth, auth.admin];
   router.get('/settings', async (req, res) => {
     const settings = await ShopSettings.findById('shop');
-    res.json(settings ? { ...settings.toObject(), timezone: config.timezone } : null);
+    if (!settings) return res.json(null);
+    const result = settings.toObject();
+    if (['sgkpp', 'sgkpp wholesale'].includes(String(result.shopName || '').trim().toLowerCase()))
+      result.shopName = 'Shree Sundha Plast';
+    res.json({ ...result, timezone: config.timezone });
   });
   router.get('/categories', auth.requireAuth, async (req, res) => res.json(await Category.find().sort({ nameKey: 1 })));
   router.get('/products', auth.requireAuth, async (req, res) => {

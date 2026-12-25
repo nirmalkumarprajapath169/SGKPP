@@ -65,7 +65,7 @@ orderSchema.index({ customer: 1, createdAt: -1 });
 orderSchema.index({ customer: 1, requestKey: 1 }, { unique: true });
 orderSchema.index({ 'pickup.date': 1, 'pickup.startsAt': 1 });
 const settingsSchema = new Schema({
-  _id: String, shopName: { type: String, default: 'SGKPP Wholesale' },
+  _id: String, shopName: { type: String, default: 'Shree Sundha Plast' },
   logo: media, banner: media, phone: String, email: String, address: String,
   minOrderPaise: { type: Number, default: 0, min: 0 },
   checkoutVersion: { type: Number, default: 0, select: false },

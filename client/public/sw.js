@@ -1,8 +1,8 @@
-const CACHE_NAME = 'sgkpp-shell-v2';
+const CACHE_NAME = 'sgkpp-shell-v3';
 const APP_SHELL = [
-  '/', '/index.html', '/manifest.webmanifest?v=cosmic-logo-2',
-  '/icons/icon-192.png?v=cosmic-logo-2', '/icons/icon-512.png?v=cosmic-logo-2',
-  '/icons/icon-512-maskable.png?v=cosmic-logo-2', '/icons/apple-touch-icon.png?v=cosmic-logo-2'
+  '/', '/index.html', '/manifest.webmanifest?v=shree-sundha-plast-v1',
+  '/icons/icon-192.png?v=shree-sundha-plast-v1', '/icons/icon-512.png?v=shree-sundha-plast-v1',
+  '/icons/icon-512-maskable.png?v=shree-sundha-plast-v1', '/icons/apple-touch-icon.png?v=shree-sundha-plast-v1'
 ];
 
 self.addEventListener('install', event => {

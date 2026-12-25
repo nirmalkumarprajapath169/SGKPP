@@ -1,16 +1,16 @@
 {
   "id": "/",
-  "name": "SGKPP",
-  "short_name": "SGKPP",
-  "description": "SGKPP wholesale ordering with in-store pickup.",
+  "name": "Shree Sundha Plast",
+  "short_name": "Shree Sundha Plast",
+  "description": "Shree Sundha Plast wholesale ordering with in-store pickup.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#080715",
   "theme_color": "#080715",
   "icons": [
-    { "src": "/icons/icon-192.png?v=cosmic-logo-2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png?v=cosmic-logo-2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512-maskable.png?v=cosmic-logo-2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/icon-192.png?v=shree-sundha-plast-v1", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png?v=shree-sundha-plast-v1", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512-maskable.png?v=shree-sundha-plast-v1", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

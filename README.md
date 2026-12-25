@@ -1,4 +1,4 @@
-# SGKPP Wholesale
+# Shree Sundha Plast
 
 A single-shop wholesale pre-order and in-store pickup application. Customers and the shop owner use the same React website, with role-specific navigation and server-enforced permissions. Sign-in is required to browse the catalog. Customers select a pickup slot and pay in cash or by UPI at the shop. There is no shipping, delivery address or online payment integration.
 
