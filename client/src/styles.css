@@ -534,3 +534,15 @@ html[data-theme="day"] .mobile-app-nav,html[data-theme="day"] .mobile-admin-nav{
 html[data-theme="day"] .mobile-app-nav>a,html[data-theme="day"] .mobile-admin-nav>a,html[data-theme="day"] .mobile-admin-nav>button{color:#456781}
 html[data-theme="day"] .mobile-app-nav>a.active,html[data-theme="day"] .mobile-admin-nav>a.active{background:rgba(22,135,200,.13);color:#096fa9}
 html[data-theme="day"] .cosmic-shop .account-link{background:rgba(255,255,255,.58);border:1px solid rgba(67,145,196,.4);border-radius:999px;padding:0 10px;color:#111!important}
+
+/* Keep the card's cart control centered and stable as it changes state. */
+.cosmic-shop .product-card .card-actions{width:100%;justify-content:center;flex-wrap:nowrap}
+.cosmic-shop .product-card .card-add-button,.cosmic-shop .product-card .quantity-in-cart{width:50%;max-width:220px;height:48px;min-height:48px;flex:0 1 50%;margin-inline:auto;border-radius:14px}
+.cosmic-shop .product-card .card-add-button{padding:0}
+.cosmic-shop .product-card .card-add-button svg{width:25px;height:25px}
+.cosmic-shop .product-card .quantity-in-cart{display:grid;grid-template-columns:minmax(44px,1fr) 32px minmax(44px,1fr);align-items:center;overflow:hidden}
+.cosmic-shop .product-card .quantity-in-cart button{width:100%;height:46px;min-height:46px;font-size:1.35rem;line-height:1}
+.cosmic-shop .product-card .quantity-in-cart span{min-width:32px;font-size:1rem;font-weight:750}
+@media(max-width:760px){
+  .cosmic-shop .product-card .card-add-button,.cosmic-shop .product-card .quantity-in-cart{width:min(100%,176px);min-width:120px;flex:0 1 min(100%,176px)}
+}
