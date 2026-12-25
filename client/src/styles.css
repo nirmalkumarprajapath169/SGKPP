@@ -403,3 +403,11 @@ td a{color:var(--green);font-weight:650}
 @media(max-width:390px){.cosmic-shop .product-grid{gap:8px}.cosmic-shop .product-content{padding:8px}.cosmic-shop .product-card .btn.compact{padding-inline:6px}.cosmic-shop .product-card .btn.compact svg{display:none}}
 @media(hover:none){.cosmic-shop .product-card:hover{transform:none}.cosmic-shop .product-card:active{transform:scale(.985)}}
 @media(prefers-reduced-motion:reduce){.cosmic-shop .product-card{transition:none}.cosmic-shop .product-card:hover,.cosmic-shop .product-card:active{transform:none}}
+.cosmic-shop .filter-bar .search-field,.cosmic-shop .filter-bar select{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.24);color:#fbf9ff}
+.cosmic-shop .filter-bar .search-field input{background:transparent;border:0;box-shadow:none;color:#fbf9ff;-webkit-appearance:none;appearance:none}
+.cosmic-shop .filter-bar .search-field input::placeholder{color:#c4b9d6;opacity:1}
+.cosmic-shop .filter-bar .search-field:focus-within{border-color:#b89aff;box-shadow:0 0 0 3px rgba(184,154,255,.16)}
+.cosmic-shop .filter-bar select{color-scheme:dark}.cosmic-shop .filter-bar select option{background:#18132b;color:#f5f0ff}
+.cosmic-admin .admin-main .table-wrap tbody tr{background:rgba(240,233,255,.06);border-color:rgba(219,205,255,.16)}
+.cosmic-admin .admin-main .table-wrap td::before{color:#c9bfdc}
+@media(max-width:760px){.cosmic-admin .admin-main .table-wrap .table-group{background:rgba(112,82,170,.25)}}
