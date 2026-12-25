@@ -3,13 +3,21 @@ import { z } from 'zod';
 export const text = (max = 100) => z.string().trim().min(1).max(max);
 export const id = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ID');
 export const phone = z.string().trim().regex(/^\+?[1-9]\d{9,14}$/, 'Enter a valid phone number with country code if applicable');
+export const normalizeIndianMobile = value => {
+  let normalized = value.trim().replace(/[\s()-]/g, '');
+  if (normalized.startsWith('+91')) normalized = normalized.slice(3);
+  else if (normalized.startsWith('91') && normalized.length === 12) normalized = normalized.slice(2);
+  return normalized;
+};
+export const indianMobile = z.string().trim().transform(normalizeIndianMobile)
+  .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'));
 export const email = z.string().trim().email().max(254).transform(s => s.toLowerCase());
 export const password = z.string().min(10).max(72).refine(s => Buffer.byteLength(s, 'utf8') <= 72, 'Password exceeds 72 bytes');
-export const identifier = z.union([email, phone]);
+export const identifier = z.union([email, indianMobile]);
 export const integer = (min, max = 1000000000) => z.number().int().min(min).max(max);
 export const registerSchema = z.object({
-  name: text(), email: email.optional(), phone: phone.optional(), password
-}).strict().refine(v => v.email || v.phone, 'Email or phone is required');
+  name: text(), email: email.optional(), phone: indianMobile, password
+}).strict();
 export const loginSchema = z.object({ identifier, password: z.string().min(1).max(72) }).strict();
 export const mediaSchema = z.object({ url: z.string().url().max(1000), publicId: z.string().regex(/^sgkpp\/[\w/-]+$/) }).strict();
 export const categorySchema = z.object({ name: text(), description: z.string().trim().max(500).optional(), image: mediaSchema.optional().nullable() }).strict();

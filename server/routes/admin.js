@@ -1,8 +1,9 @@
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { User, Order, Product, Category, ShopSettings, Notification, PickupSlot, safeUser } from '../models/index.js';
 import { parse, fail, escapeRegex } from '../utils/errors.js';
-import { id, settingsInput } from '../utils/validation.js';
+import { id, password, settingsInput } from '../utils/validation.js';
 import { validateMedia } from '../services/media.js';
 import { dayKey, transaction } from '../services/orders.js';
 import { scheduleValues } from '../services/pickup.js';
@@ -41,6 +42,15 @@ export function adminRoutes(auth, config) {
       { $set: { active }, $inc: { sessionVersion: 1 } }, { returnDocument: 'after' });
     if (!user) fail(404, 'Customer not found.');
     res.json(safeUser(user));
+  });
+  router.post('/customers/:id/password-reset', async (req, res) => {
+    const { temporaryPassword } = parse(z.object({ temporaryPassword: password }).strict(), req.body);
+    const user = await User.findOneAndUpdate({ _id: parse(id, req.params.id), role: 'customer' }, {
+      $set: { passwordHash: await bcrypt.hash(temporaryPassword, 12), mustChangePassword: true },
+      $inc: { sessionVersion: 1 }
+    }, { returnDocument: 'after' });
+    if (!user) fail(404, 'Customer not found.');
+    res.json({ ok: true });
   });
   router.put('/settings', async (req, res) => {
     const data = parse(settingsInput, req.body);

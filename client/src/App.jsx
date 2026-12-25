@@ -4,7 +4,7 @@ import { useApp } from './context/AppContext';
 import { AdminLayout, ShopLayout } from './layouts/Layouts';
 import { Loading } from './components/Common';
 import { Home, Catalog, ProductDetails } from './pages/Store';
-import { AuthPage, Profile } from './pages/Account';
+import { AuthPage, Profile, RequiredPasswordChange } from './pages/Account';
 import { Cart, Checkout } from './pages/Cart';
 import { Orders, OrderDetail, Notifications } from './pages/Orders';
 const adminPage = name => lazy(() => import('./pages/Admin').then(module => ({ default: module[name] })));
@@ -16,6 +16,8 @@ function Protected({ children, role }) {
   const { user, loading } = useApp(), location = useLocation();
   if (loading) return <Loading/>;
   if (!user) return <Navigate to="/login" state={{ from: location.pathname }} replace/>;
+  if (user.mustChangePassword && location.pathname !== '/change-password') return <Navigate to="/change-password" replace/>;
+  if (!user.mustChangePassword && location.pathname === '/change-password') return <Navigate to="/" replace/>;
   if (role && user.role !== role) return <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace/>;
   return children;
 }
@@ -28,6 +30,7 @@ export default function App() {
       <Route path="products/:id" element={<Protected><ProductDetails/></Protected>}/>
       <Route path="login" element={<AuthPage/>}/>
       <Route path="register" element={<AuthPage register/>}/>
+      <Route path="change-password" element={<Protected><RequiredPasswordChange/></Protected>}/>
       <Route path="profile" element={<Protected><Profile/></Protected>}/>
       <Route path="cart" element={<Protected><Cart/></Protected>}/>
       <Route path="checkout" element={customer(<Checkout/>)}/>

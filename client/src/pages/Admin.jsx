@@ -219,10 +219,24 @@ export function CustomersAdmin() {
 export function CustomerAdminDetail() {
   const { id } = useParams(), [page, setPage] = useState(1);
   const { data: u, loading, error } = useResource('/admin/customers/' + id, { page });
+  const [temporaryPassword, setTemporaryPassword] = useState(''), [resetMessage, setResetMessage] = useState(''), [resetError, setResetError] = useState(''), [resetBusy, setResetBusy] = useState(false);
   if (loading) return <Loading/>;
   if (error) return <ErrorBox>{error}</ErrorBox>;
   if (!u) return null;
+  async function resetPassword(e) {
+    e.preventDefault(); setResetBusy(true); setResetError(''); setResetMessage('');
+    try {
+      await api.post('/admin/customers/' + id + '/password-reset', { temporaryPassword });
+      setTemporaryPassword(''); setResetMessage('Temporary password set. Give it to the customer in person; they must change it at next login.');
+    } catch (err) { setResetError(message(err)); } finally { setResetBusy(false); }
+  }
   return <><Heading title={u.name} description={[u.email,u.phone].filter(Boolean).join(' · ')}/>
+    <form className="panel form-stack mb" onSubmit={resetPassword}><h2>Set a temporary password</h2>
+      <p className="muted">There is no email or SMS reset. Give this password to the customer in person. They will have to change it before using the account.</p>
+      <ErrorBox>{resetError}</ErrorBox>{resetMessage && <Notice>{resetMessage}</Notice>}
+      <label>Temporary password<input required type="password" minLength={10} maxLength={72} autoComplete="new-password" value={temporaryPassword} onChange={e => setTemporaryPassword(e.target.value)}/></label>
+      <button className="btn primary" disabled={resetBusy}>{resetBusy ? 'Please wait…' : 'Set temporary password'}</button>
+    </form>
     <section className="panel"><h2>Order history · {u.orderCount}</h2>{!u.orders.length ? <Empty title="No orders"/> : u.orders.map(o =>
       <div key={o._id} className="summary-row"><Link to={'/admin/orders/' + o._id}>{o.token}</Link><StatusBadge status={o.status}/><b>{money(o.totalPaise)}</b></div>)}
       <Pager page={page} pages={u.pages} setPage={setPage}/></section></>;

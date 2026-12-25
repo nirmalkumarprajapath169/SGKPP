@@ -23,6 +23,9 @@ export function authMiddleware(config) {
       fail(401, 'Your session has expired.');
     const user = await User.findById(payload.sub).select('+sessionVersion');
     if (!user || !user.active || user.sessionVersion !== payload.version) fail(401, 'Your session has expired.');
+    const authPath = req.originalUrl.split('?')[0];
+    if (user.mustChangePassword && !['/api/auth/me', '/api/auth/password', '/api/auth/logout'].includes(authPath))
+      fail(403, 'Change your temporary password before continuing.');
     req.user = user;
     req.sessionId = payload.jti;
     next();

@@ -11,6 +11,7 @@ const userSchema = new Schema({
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
   active: { type: Boolean, default: true },
+  mustChangePassword: { type: Boolean, default: false },
   sessionVersion: { type: Number, default: 0, select: false }
 }, opts);
 userSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { email: { $type: 'string' } } });
@@ -109,4 +110,5 @@ export const PickupSlot = model('PickupSlot', new Schema({
 export const Media = model('Media', new Schema({
   publicId: { type: String, required: true, unique: true }, url: { type: String, required: true }
 }, opts));
-export const safeUser = u => ({ id: u._id, name: u.name, email: u.email, phone: u.phone, role: u.role, active: u.active });
+export const safeUser = u => ({ id: u._id, name: u.name, email: u.email, phone: u.phone, role: u.role,
+  active: u.active, mustChangePassword: u.mustChangePassword || false });

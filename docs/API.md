@@ -6,14 +6,16 @@ All paths below are relative to `/api`. JSON is used except for image uploads. E
 
 | Method | Path | Access | Body |
 | --- | --- | --- | --- |
-| POST | /auth/register | Public | name, email or phone, password |
-| POST | /auth/login | Public | identifier, password |
+| POST | /auth/register | Public | name, 10-digit Indian phone, optional email, password |
+| POST | /auth/login | Public | identifier (Indian mobile, or email for existing accounts/admins), password |
 | GET | /auth/me | Signed in | None |
 | POST | /auth/logout | Signed in | Empty object |
-| PATCH | /auth/profile | Signed in | name, optional phone |
+| PATCH | /auth/profile | Signed in | name, phone (required for customers; normalized to 10 digits) |
 | POST | /auth/password | Signed in | current, password |
+| POST | /admin/customers/:id/password-reset | Admin | temporaryPassword |
 
 Passwords require 10–72 UTF-8 bytes and at least 10 characters. A password change signs out existing sessions. Profile updates cannot change role or active status.
+Indian mobile inputs may include `+91` and spaces; they are stored as ten digits. A temporary password invalidates the customer's sessions and limits the next session to password change and logout until the customer chooses a new password.
 
 ## Catalog
 
