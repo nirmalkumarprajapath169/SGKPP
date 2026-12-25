@@ -359,6 +359,11 @@ td a{color:var(--green);font-weight:650}
 .cosmic-admin .search-field input{background:transparent;border:0;box-shadow:none;color:#fbf9ff}
 .cosmic-admin .search-field:focus-within{border-color:#b89aff;box-shadow:0 0 0 3px rgba(184,154,255,.16)}
 .cosmic-admin .search-field input:focus{border:0;box-shadow:none;outline:0}
+.cosmic-shop .auth-icon,.cosmic-shop .empty-icon,.cosmic-admin .empty-icon{background:rgba(115,81,181,.28);color:#e0d2ff}
+.cosmic-shop .timeline-item i{background:rgba(24,19,43,.96);border-color:rgba(223,208,255,.4);color:#e0d2ff}
+.cosmic-shop .thumb button,.cosmic-admin .thumb button{background:rgba(24,19,43,.94);border:1px solid rgba(223,208,255,.35);color:#f5f0ff}
+.cosmic-admin .sidebar-close.icon-button{background:rgba(240,233,255,.08);border-color:rgba(231,220,255,.32);color:#faf7ff}
+.cosmic-shop .install-help p,.cosmic-admin .install-help p{background:rgba(24,19,43,.96);border-color:rgba(223,208,255,.28);color:#f5f0ff;box-shadow:0 8px 24px #02010b66}
 .cosmic-admin input::placeholder,.cosmic-admin textarea::placeholder{color:#c4b9d6;opacity:1}
 .cosmic-admin input:focus,.cosmic-admin textarea:focus,.cosmic-admin select:focus{border-color:#b89aff;box-shadow:0 0 0 3px rgba(184,154,255,.16)}
 .cosmic-admin input[type=date],.cosmic-admin input[type=time],.cosmic-admin select{color-scheme:dark}
