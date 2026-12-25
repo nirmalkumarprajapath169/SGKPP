@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, Box, Boxes, ChevronRight, Layers3, Package, Search, ShoppingCart, Sparkles, Store as StoreIcon, Tags } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -18,9 +18,29 @@ function CategoryTile({ category, index = 0 }) {
   </Link>;
 }
 export function ProductCard({ product: p }) {
-  const { add } = useApp();
-  const [qty, setQty] = useState(p.moq);
+  const { add, cart, updateCart } = useApp();
+  const cartItem = cart.find(item => item._id === p._id);
+  const quantity = cartItem?.quantity || 0;
+  const [adding, setAdding] = useState(false);
+  const addLock = useRef(false);
   const available = p.enabled && p.stock >= p.moq;
+  useEffect(() => {
+    if (quantity && adding) { addLock.current = false; setAdding(false); }
+  }, [quantity, adding]);
+  const addMinimum = () => {
+    if (addLock.current || !available) return;
+    addLock.current = true;
+    setAdding(true);
+    if (!add(p, p.moq)) { addLock.current = false; setAdding(false); }
+  };
+  const adjust = delta => updateCart(items => {
+    const current = items.find(item => item._id === p._id);
+    if (!current) return items;
+    if (delta < 0 && current.quantity <= p.moq) return items.filter(item => item._id !== p._id);
+    const next = current.quantity + delta;
+    if (next < p.moq || next > p.stock) return items;
+    return items.map(item => item._id === p._id ? { ...p, quantity: next } : item);
+  });
   return <article className="product-card">
     <Link to={'/products/' + p._id} className="product-visual"><ProductImage product={p}/>
       <Badge tone={available ? 'green' : 'red'}>{available ? 'In stock' : p.stock === 0 ? 'Out of stock' : 'Below minimum'}</Badge></Link>
@@ -29,8 +49,14 @@ export function ProductCard({ product: p }) {
       <Link className="product-title" to={'/products/' + p._id}>{p.name}</Link>
       <div className="price-line"><strong>{money(p.pricePaise)}</strong><span> / {p.unit}</span></div>
       <p className="muted">Minimum {p.moq} {p.unit}</p>
-      <div className="card-actions"><Quantity value={qty} min={p.moq} max={p.stock} onChange={setQty}/>
-        <button className="btn primary compact" disabled={!available} onClick={() => add(p, qty)}><ShoppingCart size={16}/> Add</button></div>
+      <div className="card-actions">
+        {quantity > 0 ? <div className="quantity quantity-in-cart" aria-label={p.name + ' cart quantity'}>
+          <button type="button" aria-label={quantity <= p.moq ? 'Remove ' + p.name + ' from cart' : 'Decrease ' + p.name + ' quantity'} onClick={() => adjust(-1)}>−</button>
+          <span aria-live="polite">{quantity}</span>
+          <button type="button" aria-label={'Increase ' + p.name + ' quantity'} disabled={!available || quantity >= p.stock} onClick={() => adjust(1)}>+</button>
+        </div> : <button type="button" className="btn primary compact card-add-button" aria-label={'Add ' + p.name + ' to cart at minimum quantity ' + p.moq}
+          title={'Add minimum quantity (' + p.moq + ') to cart'} disabled={!available || adding} onClick={addMinimum}><ShoppingCart size={17}/></button>}
+      </div>
     </div>
   </article>;
 }

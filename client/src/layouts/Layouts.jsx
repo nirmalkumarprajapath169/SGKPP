@@ -18,6 +18,7 @@ export function Brand() {
 export function ShopLayout() {
   const { user, cart, toast, settings } = useApp();
   const [search, setSearch] = useState(''), [menu, setMenu] = useState(false), [unread, setUnread] = useState(0);
+  const cartQuantity = cart.reduce((total, item) => total + item.quantity, 0);
   const navigate = useNavigate();
   useEffect(() => {
     if (!user) { setUnread(0); return; }
@@ -37,7 +38,7 @@ export function ShopLayout() {
       <div className="header-actions">
         <InstallApp/>
         <ThemeToggle/>
-        {user && <Link className="icon-link" to="/cart" aria-label={'Cart, ' + cart.length + ' products'}><ShoppingCart size={22}/>{cart.length > 0 && <b className="count">{cart.length}</b>}</Link>}
+        {user && <Link className="icon-link" to="/cart" aria-label={'Cart, ' + cartQuantity + ' items'}><ShoppingCart size={22}/>{cartQuantity > 0 && <b className="count">{cartQuantity > 99 ? '99+' : cartQuantity}</b>}</Link>}
         {user && <Link className="icon-link notification-link" to="/notifications" aria-label="Notifications"><Bell size={21}/>{unread > 0 && <b className="count">{unread > 99 ? '99+' : unread}</b>}</Link>}
         {user && <Link className="account-link" aria-label="Account profile" to="/profile"><UserRound size={19}/><span>{user.name.split(' ')[0]}</span></Link>}
         {user && <button className="mobile-menu icon-button" aria-label="Toggle navigation" onClick={() => setMenu(!menu)}>{menu ? <X/> : <Menu/>}</button>}
@@ -55,7 +56,7 @@ export function ShopLayout() {
       <NavLink to="/" end><Home/><span>Home</span></NavLink>
       <NavLink to="/catalog"><PackageSearch/><span>Catalog</span></NavLink>
       {user.role === 'customer' ? <>
-        <NavLink to="/cart"><ShoppingCart/><span>Cart</span>{cart.length > 0 && <b className="mobile-nav-count">{cart.length > 99 ? '99+' : cart.length}</b>}</NavLink>
+      <NavLink to="/cart"><ShoppingCart/><span>Cart</span>{cartQuantity > 0 && <b className="mobile-nav-count">{cartQuantity > 99 ? '99+' : cartQuantity}</b>}</NavLink>
         <NavLink to="/orders"><ClipboardList/><span>Orders</span></NavLink>
       </> : <>
         <NavLink to="/admin"><LayoutDashboard/><span>Admin</span></NavLink>

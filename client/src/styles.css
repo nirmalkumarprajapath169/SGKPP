@@ -285,6 +285,8 @@ td a{color:var(--green);font-weight:650}
 .cosmic-shop .product-card .quantity span{min-width:22px}
 .cosmic-shop .product-card .btn.compact{min-height:32px;padding:6px 9px;gap:6px;font-size:.8rem}
 .cosmic-shop .product-card .btn.compact svg{width:14px;height:14px}
+.cosmic-shop .product-card .card-add-button{width:38px;height:35px;min-height:35px;padding:0;border-radius:12px;flex:0 0 38px}
+.cosmic-shop .product-card .card-add-button svg{width:18px;height:18px}
 .cosmic-shop .product-card{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.2);color:#f5f0ff;backdrop-filter:blur(8px)}
 .cosmic-shop .product-visual,.cosmic-shop .product-visual .product-image,.cosmic-shop .product-visual .image-placeholder{background:transparent}
 .cosmic-shop .product-visual .image-placeholder{color:#cfc3e2}
@@ -401,7 +403,7 @@ td a{color:var(--green);font-weight:650}
   .cosmic-shop .shop-nav.is-open{background:rgba(11,9,27,.97);border-top-color:#ffffff20}
   .cosmic-shop .mobile-search{order:5}.cosmic-shop .mobile-search button{display:inline-flex}
 }
-@media(max-width:390px){.cosmic-shop .product-grid{gap:8px}.cosmic-shop .product-content{padding:8px}.cosmic-shop .product-card .btn.compact{padding-inline:6px}.cosmic-shop .product-card .btn.compact svg{display:none}}
+@media(max-width:390px){.cosmic-shop .product-grid{gap:8px}.cosmic-shop .product-content{padding:8px}.cosmic-shop .product-card .btn.compact{padding-inline:6px}.cosmic-shop .product-card .btn.compact svg{display:none}.cosmic-shop .product-card .card-add-button svg{display:block;width:18px;height:18px}}
 @media(hover:none){.cosmic-shop .product-card:hover{transform:none}.cosmic-shop .product-card:active{transform:scale(.985)}}
 @media(prefers-reduced-motion:reduce){.cosmic-shop .product-card{transition:none}.cosmic-shop .product-card:hover,.cosmic-shop .product-card:active{transform:none}}
 .cosmic-shop .filter-bar .search-field,.cosmic-shop .filter-bar select{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.24);color:#fbf9ff}
