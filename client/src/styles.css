@@ -546,3 +546,24 @@ html[data-theme="day"] .cosmic-shop .account-link{background:rgba(255,255,255,.5
 @media(max-width:760px){
   .cosmic-shop .product-card .card-add-button,.cosmic-shop .product-card .quantity-in-cart{width:min(100%,176px);min-width:120px;flex:0 1 min(100%,176px)}
 }
+
+/* Shared day-mode text palette across customer and admin surfaces. */
+html[data-theme="day"]{
+  --day-text:#111827;
+  --day-muted:#374151;
+  --day-placeholder:#4b5563;
+  --day-on-action:#fff;
+  --day-toast-surface:rgba(245,251,255,.96);
+}
+html[data-theme="day"] .cosmic-shop,html[data-theme="day"] .cosmic-admin{
+  --ink:var(--day-text);
+  --muted:var(--day-muted);
+  color:var(--day-text);
+}
+html[data-theme="day"] .cosmic-shop :where(*),html[data-theme="day"] .cosmic-admin :where(*){color:var(--day-text)!important}
+html[data-theme="day"] .cosmic-shop :where(input,textarea)::placeholder,html[data-theme="day"] .cosmic-admin :where(input,textarea)::placeholder{color:var(--day-placeholder)!important;opacity:1}
+html[data-theme="day"] .cosmic-shop :where(.btn.primary,.btn.primary *,.install-button,.install-button *, .header-search button,.header-search button *, .mobile-search button,.mobile-search button *),html[data-theme="day"] .cosmic-admin :where(.btn.primary,.btn.primary *,.install-button,.install-button *){color:var(--day-on-action)!important}
+html[data-theme="day"] .cosmic-shop .count{color:var(--day-on-action)!important}
+html[data-theme="day"] .cosmic-shop .toast,html[data-theme="day"] .cosmic-admin .toast{background:var(--day-toast-surface);color:var(--day-text)!important;border:1px solid rgba(67,145,196,.4)}
+html[data-theme="day"] .cosmic-admin .recharts-cartesian-axis-tick-value{fill:var(--day-text)!important}
+html[data-theme="day"] input:-webkit-autofill,html[data-theme="day"] input:-webkit-autofill:hover,html[data-theme="day"] input:-webkit-autofill:focus{-webkit-text-fill-color:var(--day-text);caret-color:var(--day-text)}
