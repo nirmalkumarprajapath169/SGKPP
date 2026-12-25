@@ -36,13 +36,13 @@ export function Dashboard() {
       <div className="stat-icon"><Icon size={20}/></div><span>{label}</span><strong>{value}</strong></div>)}</div>
     <div className="dashboard-grid"><section className="panel chart-panel"><div className="section-heading"><div><span className="eyebrow">Last 30 days</span><h2>Sales revenue</h2></div></div>
       <ResponsiveContainer width="100%" height={260}><AreaChart data={d.series} margin={{ left: 5, right: 15, top: 15 }}>
-        <defs><linearGradient id="revenue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#428567" stopOpacity=".32"/><stop offset="100%" stopColor="#428567" stopOpacity=".02"/></linearGradient></defs>
+        <defs><linearGradient id="revenue" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-revenue-glow)" stopOpacity=".32"/><stop offset="100%" stopColor="var(--chart-revenue-glow)" stopOpacity=".02"/></linearGradient></defs>
         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#dce4de"/><XAxis dataKey="date" tickFormatter={v => v.slice(5)} tick={{ fontSize: 11 }} minTickGap={25}/>
         <YAxis tickFormatter={v => '₹' + Math.round(v / 100)} width={65} tick={{ fontSize: 11 }}/>
-        <Tooltip formatter={v => money(v)}/><Area type="monotone" dataKey="revenuePaise" name="Revenue" stroke="#28684f" fill="url(#revenue)"/></AreaChart></ResponsiveContainer>
+        <Tooltip formatter={v => money(v)}/><Area type="monotone" dataKey="revenuePaise" name="Revenue" stroke="var(--chart-revenue)" fill="url(#revenue)"/></AreaChart></ResponsiveContainer>
       <h3>Daily orders</h3><ResponsiveContainer width="100%" height={160}><AreaChart data={d.series}><CartesianGrid vertical={false} stroke="#dce4de"/>
         <XAxis dataKey="date" tickFormatter={v => v.slice(5)} minTickGap={25}/><YAxis allowDecimals={false} width={35}/><Tooltip/>
-        <Area dataKey="orders" stroke="#b47b37" fill="#f5d7a4"/></AreaChart></ResponsiveContainer>
+        <Area dataKey="orders" stroke="var(--chart-orders)" fill="var(--chart-orders-fill)"/></AreaChart></ResponsiveContainer>
     </section><section className="panel"><h2>Order distribution</h2>{['pending','accepted','preparing','ready','completed','cancelled'].map(s =>
       <div className="summary-row" key={s}><StatusBadge status={s}/><b>{d.distribution.find(x => x._id === s)?.count || 0}</b></div>)}
       <Link className="subtle-link" to="/admin/orders">Manage orders →</Link></section></div>

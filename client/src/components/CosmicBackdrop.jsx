@@ -9,6 +9,7 @@ export function CosmicBackdrop() {
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const stars = [], sparks = [];
     let width = 0, height = 0, raf = 0, nextShootingStar = 0, hidden = document.hidden;
+    let dayMode = document.documentElement.dataset.theme === 'day';
     const random = (min, max) => min + Math.random() * (max - min);
     function resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
@@ -27,7 +28,7 @@ export function CosmicBackdrop() {
       nextShootingStar = now + random(3600, 6500);
     }
     function paint(now) {
-      if (hidden || motion.matches) return;
+      if (hidden || motion.matches || dayMode) return;
       const time = now / 1000, scroll = window.scrollY || 0;
       context.clearRect(0, 0, width, height);
       for (const star of stars) {
@@ -65,13 +66,15 @@ export function CosmicBackdrop() {
       }
       raf = requestAnimationFrame(paint);
     }
-    function start() { cancelAnimationFrame(raf); if (!hidden && !motion.matches) { nextShootingStar = performance.now() + 900; raf = requestAnimationFrame(paint); } else context.clearRect(0, 0, width, height); }
+    function start() { cancelAnimationFrame(raf); if (!hidden && !motion.matches && !dayMode) { nextShootingStar = performance.now() + 900; raf = requestAnimationFrame(paint); } else context.clearRect(0, 0, width, height); }
     const visibility = () => { hidden = document.hidden; start(); };
+    const themeChange = event => { dayMode = event.detail === 'day'; start(); };
     resize(); start();
     window.addEventListener('resize', resize, { passive: true });
     document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('sgkpp-theme-change', themeChange);
     motion.addEventListener?.('change', start);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', visibility); motion.removeEventListener?.('change', start); };
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); document.removeEventListener('visibilitychange', visibility); window.removeEventListener('sgkpp-theme-change', themeChange); motion.removeEventListener?.('change', start); };
   }, []);
   return <canvas className="cosmic-canvas" aria-hidden="true" ref={canvasRef}/>;
 }

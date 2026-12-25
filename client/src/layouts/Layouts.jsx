@@ -7,6 +7,7 @@ import { api } from '../services/api';
 import { useEffect } from 'react';
 import { InstallApp } from '../components/InstallApp';
 import { CosmicBackdrop } from '../components/CosmicBackdrop';
+import { ThemeToggle } from '../components/ThemeToggle';
 export function Brand() {
   const { settings } = useApp();
   return <Link to="/" className="brand">
@@ -35,6 +36,7 @@ export function ShopLayout() {
         <button aria-label="Submit search"><span>Search</span></button></form>}
       <div className="header-actions">
         {user && <InstallApp/>}
+        <ThemeToggle/>
         {user && <Link className="icon-link" to="/cart" aria-label={'Cart, ' + cart.length + ' products'}><ShoppingCart size={22}/>{cart.length > 0 && <b className="count">{cart.length}</b>}</Link>}
         {user && <Link className="icon-link notification-link" to="/notifications" aria-label="Notifications"><Bell size={21}/>{unread > 0 && <b className="count">{unread > 99 ? '99+' : unread}</b>}</Link>}
         {user && <Link className="account-link" aria-label="Account profile" to="/profile"><UserRound size={19}/><span>{user.name.split(' ')[0]}</span></Link>}
@@ -71,7 +73,7 @@ export function AdminLayout() {
       <Link className="back-shop" to="/">View storefront</Link>
     </aside>
     <div className="admin-body"><header className="admin-top"><button className="icon-button admin-menu" aria-label="Toggle sidebar" onClick={() => setOpen(!open)}><Menu/></button>
-      <div className="admin-top-title">Shop workspace</div><div className="admin-person"><InstallApp/>{user?.name}<button className="text-button" onClick={signOut}>Sign out</button></div></header>
+      <div className="admin-top-title">Shop workspace</div><div className="admin-person"><InstallApp/><ThemeToggle/>{user?.name}<button className="text-button" onClick={signOut}>Sign out</button></div></header>
       <main className="admin-main"><Outlet/></main></div>
     {toast && <div className="toast" role="status">{toast}</div>}
   </div>;
