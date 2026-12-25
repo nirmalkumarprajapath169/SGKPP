@@ -554,6 +554,8 @@ html[data-theme="day"]{
   --day-placeholder:#4b5563;
   --day-on-action:#fff;
   --day-toast-surface:rgba(245,251,255,.96);
+  --day-install-surface:#d9f1ff;
+  --day-install-border:#80c9ee;
 }
 html[data-theme="day"] .cosmic-shop,html[data-theme="day"] .cosmic-admin{
   --ink:var(--day-text);
@@ -562,7 +564,9 @@ html[data-theme="day"] .cosmic-shop,html[data-theme="day"] .cosmic-admin{
 }
 html[data-theme="day"] .cosmic-shop :where(*),html[data-theme="day"] .cosmic-admin :where(*){color:var(--day-text)!important}
 html[data-theme="day"] .cosmic-shop :where(input,textarea)::placeholder,html[data-theme="day"] .cosmic-admin :where(input,textarea)::placeholder{color:var(--day-placeholder)!important;opacity:1}
-html[data-theme="day"] .cosmic-shop :where(.btn.primary,.btn.primary *,.install-button,.install-button *, .header-search button,.header-search button *, .mobile-search button,.mobile-search button *),html[data-theme="day"] .cosmic-admin :where(.btn.primary,.btn.primary *,.install-button,.install-button *){color:var(--day-on-action)!important}
+html[data-theme="day"] .cosmic-shop :where(.btn.primary,.btn.primary *, .header-search button,.header-search button *, .mobile-search button,.mobile-search button *),html[data-theme="day"] .cosmic-admin :where(.btn.primary,.btn.primary *){color:var(--day-on-action)!important}
+html[data-theme="day"] .cosmic-shop .install-button,html[data-theme="day"] .cosmic-admin .install-button{background:var(--day-install-surface)!important;border-color:var(--day-install-border)!important;color:var(--day-text)!important}
+html[data-theme="day"] .cosmic-shop .install-button *,html[data-theme="day"] .cosmic-admin .install-button *{color:var(--day-text)!important}
 html[data-theme="day"] .cosmic-shop .count{color:var(--day-on-action)!important}
 html[data-theme="day"] .cosmic-shop .toast,html[data-theme="day"] .cosmic-admin .toast{background:var(--day-toast-surface);color:var(--day-text)!important;border:1px solid rgba(67,145,196,.4)}
 html[data-theme="day"] .cosmic-admin .recharts-cartesian-axis-tick-value{fill:var(--day-text)!important}
