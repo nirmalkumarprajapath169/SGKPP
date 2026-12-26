@@ -2,11 +2,11 @@ import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { ProductCard, ProductDetails } from '../pages/Store';
+import { Home, ProductCard, ProductDetails } from '../pages/Store';
 import { money, statusName } from '../services/api';
 
-const mocks = vi.hoisted(() => ({ add: vi.fn(), cart: [], updateCart: vi.fn(), resource: { data: null, loading: false, error: '' } }));
-vi.mock('../context/AppContext', () => ({ useApp: () => ({ add: mocks.add, cart: mocks.cart, updateCart: mocks.updateCart }) }));
+const mocks = vi.hoisted(() => ({ add: vi.fn(), cart: [], updateCart: vi.fn(), settings: null, resource: { data: null, loading: false, error: '' } }));
+vi.mock('../context/AppContext', () => ({ useApp: () => ({ add: mocks.add, cart: mocks.cart, updateCart: mocks.updateCart, settings: mocks.settings }) }));
 vi.mock('../hooks/useResource', () => ({ useResource: () => mocks.resource, useDebounce: value => value }));
 const product = { _id: 'p1', name: 'Graph Paper', category: { name: 'Stationery' }, pricePaise: 12500,
   unit: 'pack', moq: 5, stock: 7, enabled: true, images: [] };
@@ -92,5 +92,15 @@ describe('product card', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Previous product image' }));
     expect(screen.getByText('1/2')).toBeInTheDocument();
     expect(view.container.querySelector('.detail-image img')).toHaveAttribute('src', 'https://example.com/one.jpg');
+  });
+});
+
+describe('home shop contact', () => {
+  it('shows the shop name and a tap-to-call phone link', () => {
+    mocks.settings = { shopName: 'Shree Sundha Plast', phone: '+919876543210' };
+    render(<MemoryRouter><Home/></MemoryRouter>);
+    expect(screen.getByText('Shree Sundha Plast')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+919876543210' })).toHaveAttribute('href', 'tel:+919876543210');
+    mocks.settings = null;
   });
 });

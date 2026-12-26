@@ -90,7 +90,7 @@ export function Home() {
       {recent.loading ? <Loading/> : recent.error ? <ErrorBox>{recent.error}</ErrorBox> : recent.data?.items?.length
         ? <ProductGrid items={recent.data.items}/> : <Empty title="No products yet">New products will appear here when the shop adds them.</Empty>}
     </section>
-    {settings && <div className="shop-info"><StoreIcon size={19}/><span>{settings.shopName}{settings.address ? ' · ' + settings.address : ''}</span>
+    {settings && <div className="shop-info"><StoreIcon size={22}/><span>{settings.shopName}</span>
       {settings.phone && <a href={'tel:' + settings.phone}>{settings.phone}</a>}</div>}
   </>;
 }

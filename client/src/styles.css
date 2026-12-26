@@ -90,7 +90,8 @@ svg{flex-shrink:0}
 .empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:26px;color:var(--muted)}
 .empty-icon,.auth-icon,.stat-icon{display:grid;place-items:center;background:var(--soft);color:var(--green);border-radius:12px;width:42px;height:42px;margin-bottom:3px}
 .empty h3{color:var(--ink)}.empty p{font-size:.9rem}.empty a{text-decoration:underline;color:var(--green)}
-.shop-info{display:flex;align-items:center;gap:9px;margin-top:25px;color:var(--muted);font-size:.9rem;flex-wrap:wrap}
+.shop-info{display:flex;align-items:center;justify-content:center;gap:clamp(5px,1.5vw,9px);margin-top:25px;color:var(--muted);font-size:clamp(12px,4.8vw,18px);font-weight:700;flex-wrap:nowrap;white-space:nowrap}
+.shop-info>svg{flex:none}.shop-info>span,.shop-info>a{white-space:nowrap}
 .page-heading,.admin-heading{margin:8px 0 23px}
 .page-heading p,.admin-heading p{color:var(--muted);margin-top:7px}
 .filter-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:20px}
@@ -560,7 +561,7 @@ html[data-theme="day"] input:-webkit-autofill,html[data-theme="day"] input:-webk
 @media(max-width:760px){
   .cosmic-shop>.shop-header{position:sticky;top:0;z-index:6}
   .cosmic-shop .shop-main{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
-  .cosmic-shop .shop-footer{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .cosmic-shop .shop-footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   .mobile-app-nav,.mobile-admin-nav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:rgba(13,10,28,.91);border-top:1px solid rgba(223,208,255,.2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
   .mobile-app-nav>a,.mobile-admin-nav>a,.mobile-admin-nav>button{position:relative;display:flex;min-width:0;min-height:48px;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;border-radius:12px;background:transparent;color:#bdb3d0;font-size:.65rem;font-weight:650;line-height:1.1}
   .mobile-app-nav svg,.mobile-admin-nav svg{width:20px;height:20px;stroke-width:1.9}
