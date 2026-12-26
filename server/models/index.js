@@ -94,7 +94,9 @@ const inventorySchema = new Schema({
 }, opts);
 export const User = model('User', userSchema);
 export const Session = model('Session', new Schema({
-  _id: String, user: { ...ref('User'), index: true }, expiresAt: { type: Date, required: true, expires: 0 }
+  _id: String, user: { ...ref('User'), index: true }, role: { type: String, enum: ['customer', 'admin'] },
+  version: Number, refreshTokenHash: { type: String, select: false },
+  expiresAt: { type: Date, required: true, expires: 0 }
 }));
 export const Category = model('Category', categorySchema);
 export const Product = model('Product', productSchema);

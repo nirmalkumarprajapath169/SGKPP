@@ -1,14 +1,32 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { api, message } from '../services/api';
 const Context = createContext(null);
+const USER_CACHE_KEY = 'ssp-session-user';
+function loadCachedUser() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(USER_CACHE_KEY) || 'null');
+    return saved && typeof saved.id === 'string' && ['customer', 'admin'].includes(saved.role) ? saved : null;
+  } catch { return null; }
+}
 function loadCart(key) {
   try { const data = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(data) ? data : []; }
   catch { return []; }
 }
 export function AppProvider({ children }) {
-  const [user, setUser] = useState(null), [loading, setLoading] = useState(true);
+  const [user, setUserState] = useState(loadCachedUser), [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState(null), [settingsError, setSettingsError] = useState('');
   const [toast, setToast] = useState('');
+  const setUser = useCallback(next => {
+    setUserState(current => {
+      const value = typeof next === 'function' ? next(current) : next;
+      try {
+        if (value) localStorage.setItem(USER_CACHE_KEY, JSON.stringify({ id: value.id, name: value.name,
+          phone: value.phone, role: value.role, mustChangePassword: Boolean(value.mustChangePassword) }));
+        else localStorage.removeItem(USER_CACHE_KEY);
+      } catch { /* storage unavailable */ }
+      return value;
+    });
+  }, []);
   const [cartState, setCartState] = useState({ key: 'sgkpp-cart-guest', items: loadCart('sgkpp-cart-guest') });
   const notify = useCallback(s => setToast(s), []);
   const refreshSettings = useCallback(async () => {
@@ -16,8 +34,15 @@ export function AppProvider({ children }) {
     catch (e) { setSettingsError(message(e)); }
   }, []);
   useEffect(() => {
-    Promise.all([api.get('/auth/me').then(r => setUser(r.data)).catch(() => {}), refreshSettings()]).finally(() => setLoading(false));
-  }, [refreshSettings]);
+    let mounted = true;
+    api.get('/auth/me').then(r => { if (mounted) setUser(r.data); }).catch(error => {
+      if (mounted && error?.response?.status === 401) setUser(null);
+    }).finally(() => { if (mounted) setLoading(false); });
+    refreshSettings();
+    const invalid = () => setUser(null);
+    window.addEventListener('sgkpp-session-invalid', invalid);
+    return () => { mounted = false; window.removeEventListener('sgkpp-session-invalid', invalid); };
+  }, [refreshSettings, setUser]);
   useEffect(() => {
     const timer = setInterval(refreshSettings, 30000);
     window.addEventListener('focus', refreshSettings);

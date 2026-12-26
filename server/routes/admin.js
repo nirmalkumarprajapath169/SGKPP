@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { z } from 'zod';
-import { User, Order, Product, Category, ShopSettings, Notification, PickupSlot, safeUser } from '../models/index.js';
+import { User, Session, Order, Product, Category, ShopSettings, Notification, PickupSlot, safeUser } from '../models/index.js';
 import { parse, fail, escapeRegex } from '../utils/errors.js';
 import { id, password, settingsInput } from '../utils/validation.js';
 import { validateMedia } from '../services/media.js';
@@ -41,6 +41,7 @@ export function adminRoutes(auth, config) {
     const user = await User.findOneAndUpdate({ _id: parse(id, req.params.id), role: 'customer' },
       { $set: { active }, $inc: { sessionVersion: 1 } }, { returnDocument: 'after' });
     if (!user) fail(404, 'Customer not found.');
+    if (!active) await Session.deleteMany({ user: user._id });
     res.json(safeUser(user));
   });
   router.post('/customers/:id/password-reset', async (req, res) => {
@@ -50,6 +51,7 @@ export function adminRoutes(auth, config) {
       $inc: { sessionVersion: 1 }
     }, { returnDocument: 'after' });
     if (!user) fail(404, 'Customer not found.');
+    await Session.deleteMany({ user: user._id });
     res.json({ ok: true });
   });
   router.put('/settings', async (req, res) => {

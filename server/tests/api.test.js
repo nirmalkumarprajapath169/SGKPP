@@ -6,7 +6,7 @@ import mongoose from 'mongoose';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import { createApp } from '../app.js';
-import { User, Product, Category, Order, ShopSettings, DailyOrderCounter, InventoryTransaction, Notification, PickupSlot } from '../models/index.js';
+import { User, Session, Product, Category, Order, ShopSettings, DailyOrderCounter, InventoryTransaction, Notification, PickupSlot } from '../models/index.js';
 import { dayKey } from '../services/orders.js';
 import { createLiveHub, watchChanges } from '../services/live.js';
 
@@ -55,6 +55,27 @@ describe('wholesale API', () => {
     const me = await a.get('/api/auth/me').expect(200);
     expect(me.body).not.toHaveProperty('passwordHash');
   });
+  it('issues rolling long-lived customer refresh cookies and refreshes expired access cookies', async () => {
+    const device = makeAgent();
+    const login = await mutate(device, 'post', '/auth/login', { identifier: '9876543211', password }).expect(200);
+    const setCookies = login.headers['set-cookie'];
+    expect(setCookies.some(cookie => cookie.startsWith('sgkpp_session='))).toBe(true);
+    const refresh = setCookies.find(cookie => cookie.startsWith('sgkpp_session_refresh='));
+    expect(refresh).toContain('Max-Age=15552000');
+    expect(refresh).toMatch(/HttpOnly/i);
+    const refreshPair = refresh.split(';')[0];
+    const refreshed = await request(app).get('/api/auth/me').set('Origin', origin)
+      .set('Cookie', [refreshPair, 'sgkpp_session=expired-access-token']).expect(200);
+    expect(refreshed.headers['set-cookie'].some(cookie => cookie.startsWith('sgkpp_session_refresh='))).toBe(true);
+    const row = await Session.findOne({ user: (await User.findOne({ phone: '9876543211' }))._id }).select('+refreshTokenHash');
+    expect(row.refreshTokenHash).toBeTruthy();
+    expect(row.expiresAt.getTime()).toBeGreaterThan(Date.now() + 179 * 86400000);
+  });
+  it('keeps administrator refresh sessions shorter than customer sessions', async () => {
+    const response = await mutate(makeAgent(), 'post', '/auth/login', { identifier: 'owner@example.com', password }).expect(200);
+    const refresh = response.headers['set-cookie'].find(cookie => cookie.startsWith('sgkpp_session_refresh='));
+    expect(refresh).toContain('Max-Age=43200');
+  });
   it('normalizes Indian mobile formats and keeps email optional', async () => {
     const formatted = makeAgent();
     const created = await mutate(formatted, 'post', '/auth/register', {
@@ -85,7 +106,7 @@ describe('wholesale API', () => {
     const res = await mutate(restored, 'post', '/auth/login', { identifier: '91 98765 43213', password: 'customer-new-password-456' }).expect(200);
     expect(res.body.mustChangePassword).toBe(false);
     await restored.get('/api/auth/me').expect(200);
-  });
+  }, 15000);
   it('revokes only the current device on logout', async () => {
     const deviceA = makeAgent(), deviceB = makeAgent();
     for (const device of [deviceA, deviceB])

@@ -36,12 +36,11 @@ export function authRoutes(auth) {
     await auth.issue(res, user);
     res.json(safeUser(user));
   });
-  router.get('/me', auth.requireAuth, (req, res) => res.json(safeUser(req.user)));
-  router.post('/logout', auth.requireAuth, async (req, res) => {
-    await Session.deleteOne({ _id: req.sessionId, user: req.user._id });
-    auth.clear(res);
-    res.json({ ok: true });
+  router.get('/me', auth.requireAuth, async (req, res) => {
+    await auth.renew(req, res);
+    res.json(safeUser(req.user));
   });
+  router.post('/logout', auth.logout);
   router.patch('/profile', auth.requireAuth, async (req, res) => {
     const schema = req.user.role === 'customer'
       ? z.object({ name: text(), phone: indianMobile }).strict()
@@ -63,6 +62,7 @@ export function authRoutes(auth) {
     const user = await User.findById(req.user._id).select('+passwordHash');
     if (!await bcrypt.compare(data.current, user.passwordHash)) fail(400, 'Current password is incorrect.');
     await User.updateOne({ _id: user._id }, { $set: { passwordHash: await bcrypt.hash(data.password, 12), mustChangePassword: false }, $inc: { sessionVersion: 1 } });
+    await Session.deleteMany({ user: user._id });
     auth.clear(res);
     res.json({ ok: true });
   });

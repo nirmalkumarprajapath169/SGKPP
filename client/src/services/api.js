@@ -1,6 +1,14 @@
 import axios from 'axios';
 import { preparePhoto } from './image';
-export const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || '/api', withCredentials: true, timeout: 20000 });
+export const api = axios.create({ baseURL: import.meta.env.PROD ? '/api' : (import.meta.env.VITE_API_URL || '/api'), withCredentials: true, timeout: 20000 });
+api.interceptors.response.use(response => response, error => {
+  const status = error?.response?.status;
+  const url = error?.config?.url || '';
+  if (status === 401 && !/^\/?auth\/(login|register)(?:\?|$)/.test(url)) {
+    window.dispatchEvent(new CustomEvent('sgkpp-session-invalid'));
+  }
+  return Promise.reject(error);
+});
 export const message = err => err?.response?.data?.error || (err?.code === 'ERR_NETWORK' ? 'Cannot reach the shop. Please try again.' : err?.message) || 'Something went wrong.';
 export const money = paise => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2, minimumFractionDigits: 0 }).format((paise || 0) / 100);
 export const dateTime = value => new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });

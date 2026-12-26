@@ -17,6 +17,6 @@ describe('PWA install controls', () => {
     vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
     render(<InstallApp/>);
     expect(screen.getByText('Add to Home Screen', { selector: 'summary' })).toBeInTheDocument();
-    expect(screen.getByText(/In Safari, tap the Share button/)).toBeInTheDocument();
+    expect(screen.getByText(/Tap your browser's Share button/)).toBeInTheDocument();
   });
 });
