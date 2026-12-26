@@ -5,7 +5,14 @@ import { validatePhoto } from '../services/image';
 export function ErrorBox({ children }) {
   return children ? <div className="alert error" role="alert"><AlertCircle size={18}/><span>{children}</span></div> : null;
 }
-export function Loading() { return <div className="loading" role="status"><LoaderCircle size={22} className="spin"/> Loading…</div>; }
+export function Loading({ splash = false }) {
+  if (splash) return <div className="launch-splash" role="status" aria-label="Loading Shree Sundha Plast">
+    <img src="/icons/app-logo-transparent.png?v=shree-sundha-plast-v2" alt=""/>
+    <strong>Shree Sundha Plast</strong>
+    <span><LoaderCircle size={20} className="spin"/> Loading…</span>
+  </div>;
+  return <div className="loading" role="status"><LoaderCircle size={22} className="spin"/> Loading…</div>;
+}
 export function Empty({ title, children }) {
   return <div className="empty"><div className="empty-icon"><Package size={25}/></div><h3>{title}</h3><p>{children}</p></div>;
 }

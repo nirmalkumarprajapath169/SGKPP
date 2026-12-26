@@ -7,7 +7,7 @@ const manifest = JSON.parse(await readFile(resolve(process.cwd(), 'public/manife
 describe('PWA assets', () => {
   it('declares the Shree Sundha Plast standalone identity and maskable icons', () => {
     expect(manifest.name).toBe('Shree Sundha Plast');
-    expect(manifest.short_name).toBe('Shree Sundha Plast');
+    expect(manifest.short_name).toBe('Sundha Plast');
     expect(manifest.display).toBe('standalone');
     expect(manifest.theme_color).toBe('#080715');
     expect(manifest.background_color).toBe('#080715');
@@ -24,5 +24,15 @@ describe('PWA assets', () => {
     expect(icon.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
     expect(icon.readUInt32BE(16)).toBe(size);
     expect(icon.readUInt32BE(20)).toBe(size);
+  });
+  it.each([
+    [1170, 2532], [1179, 2556], [1206, 2622], [1284, 2778], [1290, 2796]
+  ])('provides light and dark iPhone startup images at %s×%s', async (width, height) => {
+    for (const theme of ['day', 'night']) {
+      const icon = await readFile(resolve(process.cwd(), 'public/icons', `apple-startup-${width}x${height}-${theme}.png`));
+      expect(icon.subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+      expect(icon.readUInt32BE(16)).toBe(width);
+      expect(icon.readUInt32BE(20)).toBe(height);
+    }
   });
 });

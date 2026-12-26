@@ -21,7 +21,13 @@ describe('PWA service worker', () => {
     let installPromise;
     listeners.install({ waitUntil: promise => { installPromise = promise; } });
     await installPromise;
-    expect(cache.addAll).toHaveBeenCalledWith(expect.arrayContaining(['/index.html', '/manifest.webmanifest?v=shree-sundha-plast-v1', '/icons/icon-512-maskable.png?v=shree-sundha-plast-v1']));
+    expect(cache.addAll).toHaveBeenCalledWith(expect.arrayContaining([
+      '/index.html', '/manifest.webmanifest?v=shree-sundha-plast-v2',
+      '/icons/icon-512-maskable.png?v=shree-sundha-plast-v1',
+      '/icons/app-logo-transparent.png?v=shree-sundha-plast-v2',
+      '/icons/apple-startup-1290x2796-day.png?v=shree-sundha-plast-v2',
+      '/icons/apple-startup-1290x2796-night.png?v=shree-sundha-plast-v2'
+    ]));
     let activatePromise;
     listeners.activate({ waitUntil: promise => { activatePromise = promise; } });
     await activatePromise;

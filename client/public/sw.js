@@ -1,8 +1,14 @@
-const CACHE_NAME = 'sgkpp-shell-v3';
+const CACHE_NAME = 'sgkpp-shell-v4';
 const APP_SHELL = [
-  '/', '/index.html', '/manifest.webmanifest?v=shree-sundha-plast-v1',
+  '/', '/index.html', '/manifest.webmanifest?v=shree-sundha-plast-v2',
   '/icons/icon-192.png?v=shree-sundha-plast-v1', '/icons/icon-512.png?v=shree-sundha-plast-v1',
-  '/icons/icon-512-maskable.png?v=shree-sundha-plast-v1', '/icons/apple-touch-icon.png?v=shree-sundha-plast-v1'
+  '/icons/icon-512-maskable.png?v=shree-sundha-plast-v1', '/icons/apple-touch-icon.png?v=shree-sundha-plast-v1',
+  '/icons/app-logo-transparent.png?v=shree-sundha-plast-v2',
+  '/icons/apple-startup-1170x2532-day.png?v=shree-sundha-plast-v2', '/icons/apple-startup-1170x2532-night.png?v=shree-sundha-plast-v2',
+  '/icons/apple-startup-1179x2556-day.png?v=shree-sundha-plast-v2', '/icons/apple-startup-1179x2556-night.png?v=shree-sundha-plast-v2',
+  '/icons/apple-startup-1206x2622-day.png?v=shree-sundha-plast-v2', '/icons/apple-startup-1206x2622-night.png?v=shree-sundha-plast-v2',
+  '/icons/apple-startup-1284x2778-day.png?v=shree-sundha-plast-v2', '/icons/apple-startup-1284x2778-night.png?v=shree-sundha-plast-v2',
+  '/icons/apple-startup-1290x2796-day.png?v=shree-sundha-plast-v2', '/icons/apple-startup-1290x2796-night.png?v=shree-sundha-plast-v2'
 ];
 
 self.addEventListener('install', event => {

@@ -23,6 +23,8 @@ function Protected({ children, role }) {
 }
 const customer = child => <Protected role="customer">{child}</Protected>;
 export default function App() {
+  const { loading } = useApp();
+  if (loading) return <Loading splash/>;
   return <Suspense fallback={<Loading/>}><Routes>
     <Route element={<ShopLayout/>}>
       <Route index element={<Protected><Home/></Protected>}/>

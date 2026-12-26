@@ -572,3 +572,12 @@ html[data-theme="day"] .cosmic-shop .count{color:var(--day-on-action)!important}
 html[data-theme="day"] .cosmic-shop .toast,html[data-theme="day"] .cosmic-admin .toast{background:var(--day-toast-surface);color:var(--day-text)!important;border:1px solid rgba(67,145,196,.4)}
 html[data-theme="day"] .cosmic-admin .recharts-cartesian-axis-tick-value{fill:var(--day-text)!important}
 html[data-theme="day"] input:-webkit-autofill,html[data-theme="day"] input:-webkit-autofill:hover,html[data-theme="day"] input:-webkit-autofill:focus{-webkit-text-fill-color:var(--day-text);caret-color:var(--day-text)}
+
+/* Branded app launch while the initial account and shop settings load. */
+.launch-splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:100dvh;padding:24px;background:#080715;color:#f8f5ff;text-align:center}
+.launch-splash>img{display:block;width:min(72vw,340px);max-height:38dvh;object-fit:contain}
+.launch-splash>strong{max-width:100%;font-size:clamp(1.6rem,5vw,2.2rem);font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+.launch-splash>span{display:flex;align-items:center;gap:8px;color:#cfc3e2;font-size:.95rem}
+html[data-theme="day"] .launch-splash{background:linear-gradient(180deg,#83d2fa 0%,#b9e7ff 46%,#effaff 100%);color:#111827}
+html[data-theme="day"] .launch-splash>strong{color:#111827}
+html[data-theme="day"] .launch-splash>span{color:#374151}
