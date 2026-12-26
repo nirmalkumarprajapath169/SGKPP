@@ -81,14 +81,8 @@ export function adminRoutes(auth, config) {
       Order.countDocuments({ status: 'pending' }), Order.countDocuments({ status: 'completed' }),
       Order.aggregate([{ $match: { status: 'completed', paid: true } }, { $group: { _id: null, total: { $sum: '$totalPaise' } } }]),
       User.countDocuments({ role: 'customer' }), Product.countDocuments({ archived: false }),
-      Product.find({ archived: false, $or: [
-        { stock: { $gt: 0, $lte: 10 }, $or: [{ variants: { $exists: false } }, { variants: { $size: 0 } }] },
-        { variants: { $elemMatch: { stock: { $gt: 0, $lte: 10 } } } }
-      ] }).select('name stock unit variants').limit(50),
-      Product.find({ archived: false, $or: [
-        { stock: 0, $or: [{ variants: { $exists: false } }, { variants: { $size: 0 } }] },
-        { variants: { $elemMatch: { stock: 0 } } }
-      ] }).select('name stock unit variants').limit(50),
+      Product.find({ archived: false, stock: { $gt: 0, $lte: 10 } }).select('name stock unit').limit(50),
+      Product.find({ archived: false, stock: 0 }).select('name stock unit').limit(50),
       Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
       Order.aggregate([{ $match: { createdAt: { $gte: start } } }, { $group: {
         _id: { $dateToString: { format: '%Y%m%d', date: '$createdAt', timezone: config.timezone } },
@@ -102,13 +96,8 @@ export function adminRoutes(auth, config) {
       const key = d.toISOString().slice(0,10).replaceAll('-', '');
       return { date: d.toISOString().slice(0,10), orders: map.get(key)?.orders || 0, revenuePaise: map.get(key)?.revenue || 0 };
     });
-    const expandStockRows = (docs, predicate) => docs.flatMap(product => product.variants.length
-      ? product.variants.filter(variant => predicate(variant.stock)).map(variant => ({ _id: product._id,
-        variantId: variant._id, variantName: variant.name, name: product.name + ' (' + variant.name + ')', stock: variant.stock, unit: product.unit }))
-      : predicate(product.stock) ? [product] : []);
     res.json({ todayOrders: map.get(today)?.orders || 0, pending, completed, revenuePaise: revenue[0]?.total || 0,
-      customers, products, low: expandStockRows(low, stock => stock > 0 && stock <= 10),
-      out: expandStockRows(out, stock => stock === 0), distribution, series });
+      customers, products, low, out, distribution, series });
   });
   return router;
 }

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Box, Boxes, ChevronRight, Layers3, Package, Search, ShoppingCart, Sparkles, Store as StoreIcon, Tags } from 'lucide-react';
-import { cartLineKey, useApp } from '../context/AppContext';
+import { useApp } from '../context/AppContext';
 import { Badge, CategorySearch, DebouncedSearchInput, Empty, ErrorBox, filterCategories, Loading, ProductImage, Quantity } from '../components/Common';
 import { useResource } from '../hooks/useResource';
 import { money } from '../services/api';
@@ -18,28 +17,13 @@ function CategoryTile({ category, index = 0 }) {
     <span>{category.name}</span><ChevronRight size={16}/>
   </Link>;
 }
-function ColourChoices({ product, selectedId, onSelect, compact = false }) {
-  return <div className={'colour-options ' + (compact ? 'compact' : '')} role="group" aria-label="Choose a colour">
-    {product.variants.map(variant => {
-      const available = variant.stock >= product.moq;
-      const selected = String(variant._id) === String(selectedId);
-      return <button type="button" className={'colour-option ' + (selected ? 'selected' : '')} key={variant._id}
-        disabled={!available} aria-pressed={selected} onClick={() => onSelect(variant)}>
-        {variant.image?.url ? <img src={variant.image.url} alt=""/> : product.images?.[0]?.url ? <img src={product.images[0].url} alt=""/> : <span className="colour-swatch"/>}
-        <strong>{variant.name}</strong><small>{available ? money(variant.pricePaise) : 'Out of stock'}</small>
-      </button>;
-    })}
-  </div>;
-}
 export function ProductCard({ product: p }) {
   const { add, cart, updateCart } = useApp();
-  const hasVariants = !!p.variants?.length;
-  const cartItem = !hasVariants ? cart.find(item => cartLineKey(item) === cartLineKey(p)) : null;
+  const cartItem = cart.find(item => item._id === p._id);
   const quantity = cartItem?.quantity || 0;
-  const [adding, setAdding] = useState(false), [choosingColour, setChoosingColour] = useState(false);
+  const [adding, setAdding] = useState(false);
   const addLock = useRef(false);
-  const available = p.enabled && (hasVariants ? p.variants.some(variant => variant.stock >= p.moq) : p.stock >= p.moq);
-  const pricesDiffer = hasVariants && new Set(p.variants.map(variant => variant.pricePaise)).size > 1;
+  const available = p.enabled && p.stock >= p.moq;
   useEffect(() => {
     if (quantity && adding) { addLock.current = false; setAdding(false); }
   }, [quantity, adding]);
@@ -50,12 +34,12 @@ export function ProductCard({ product: p }) {
     if (!add(p, p.moq)) { addLock.current = false; setAdding(false); }
   };
   const adjust = delta => updateCart(items => {
-    const current = items.find(item => cartLineKey(item) === cartLineKey(p));
+    const current = items.find(item => item._id === p._id);
     if (!current) return items;
-    if (delta < 0 && current.quantity <= p.moq) return items.filter(item => cartLineKey(item) !== cartLineKey(p));
+    if (delta < 0 && current.quantity <= p.moq) return items.filter(item => item._id !== p._id);
     const next = current.quantity + delta;
     if (next < p.moq || next > p.stock) return items;
-    return items.map(item => cartLineKey(item) === cartLineKey(p) ? { ...p, quantity: next } : item);
+    return items.map(item => item._id === p._id ? { ...p, quantity: next } : item);
   });
   return <article className="product-card">
     <Link to={'/products/' + p._id} className="product-visual"><ProductImage product={p}/>
@@ -63,29 +47,17 @@ export function ProductCard({ product: p }) {
     <div className="product-content">
       <div className="product-meta"><span>{p.category?.name || 'Product'}</span></div>
       <Link className="product-title" to={'/products/' + p._id}>{p.name}</Link>
-      <div className="price-line"><strong>{pricesDiffer ? 'From ' : ''}{money(hasVariants ? Math.min(...p.variants.map(variant => variant.pricePaise)) : p.pricePaise)}</strong><span> / {p.unit}</span></div>
+      <div className="price-line"><strong>{money(p.pricePaise)}</strong><span> / {p.unit}</span></div>
       <p className="muted">Minimum {p.moq} {p.unit}</p>
       <div className="card-actions">
-        {!hasVariants && quantity > 0 ? <div className="quantity quantity-in-cart" aria-label={p.name + ' cart quantity'}>
+        {quantity > 0 ? <div className="quantity quantity-in-cart" aria-label={p.name + ' cart quantity'}>
           <button type="button" aria-label={quantity <= p.moq ? 'Remove ' + p.name + ' from cart' : 'Decrease ' + p.name + ' quantity'} onClick={() => adjust(-1)}>−</button>
           <span aria-live="polite">{quantity}</span>
           <button type="button" aria-label={'Increase ' + p.name + ' quantity'} disabled={!available || quantity >= p.stock} onClick={() => adjust(1)}>+</button>
-        </div> : <button type="button" className="btn primary compact card-add-button" aria-label={hasVariants ? 'Choose a colour for ' + p.name : 'Add ' + p.name + ' to cart at minimum quantity ' + p.moq}
-          title={hasVariants ? 'Choose a colour' : 'Add minimum quantity (' + p.moq + ') to cart'} disabled={!available || adding} onClick={() => {
-            if (hasVariants) { addLock.current = false; setChoosingColour(true); } else addMinimum();
-          }}><span>{hasVariants ? 'Choose colour' : 'Add to cart'}</span><ShoppingCart size={17}/></button>}
+        </div> : <button type="button" className="btn primary compact card-add-button" aria-label={'Add ' + p.name + ' to cart at minimum quantity ' + p.moq}
+          title={'Add minimum quantity (' + p.moq + ') to cart'} disabled={!available || adding} onClick={addMinimum}><span>Add to cart</span><ShoppingCart size={17}/></button>}
       </div>
     </div>
-    {choosingColour && createPortal(<div className="colour-picker-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setChoosingColour(false); }}>
-      <section className="colour-picker panel" role="dialog" aria-modal="true" aria-label={'Choose a colour for ' + p.name}>
-        <div className="section-heading"><h2>Choose a colour</h2><button type="button" className="icon-button" aria-label="Close colour selection" onClick={() => setChoosingColour(false)}>×</button></div>
-        <ColourChoices product={p} selectedId="" compact onSelect={variant => {
-          if (addLock.current) return;
-          addLock.current = true;
-          if (add(p, p.moq, variant)) setChoosingColour(false);
-        }}/>
-      </section>
-    </div>, document.body)}
   </article>;
 }
 function ProductGrid({ items }) { return <div className="product-grid">{items.map(p => <ProductCard key={p._id} product={p}/>)}</div>; }
@@ -153,18 +125,13 @@ export function Catalog() {
 }
 export function ProductDetails() {
   const { id } = useParams(), { data: p, loading, error } = useResource('/products/' + id);
-  const [qty, setQty] = useState(null), [image, setImage] = useState(0), [colourId, setColourId] = useState('');
+  const [qty, setQty] = useState(null), [image, setImage] = useState(0);
   const touchStart = useRef(null);
   const { add } = useApp();
-  const selectedVariant = p?.variants?.find(variant => String(variant._id) === colourId) || p?.variants?.[0] || null;
-  useEffect(() => { setImage(0); setQty(null); }, [selectedVariant?._id]);
   if (loading) return <Loading/>;
   if (error || !p) return <ErrorBox>{error || 'Product not found.'}</ErrorBox>;
-  const activeStock = selectedVariant ? selectedVariant.stock : p.stock;
-  const activePrice = selectedVariant ? selectedVariant.pricePaise : p.pricePaise;
-  const activeImages = selectedVariant?.image ? [selectedVariant.image, ...(p.images || []).filter(item => item.publicId !== selectedVariant.image.publicId)] : p.images || [];
-  const available = p.enabled && activeStock >= p.moq;
-  const imageCount = Math.max(1, activeImages.length), selectedImage = Math.min(image, imageCount - 1);
+  const available = p.enabled && p.stock >= p.moq;
+  const imageCount = Math.max(1, p.images?.length || 0), selectedImage = Math.min(image, imageCount - 1);
   const selectRelativeImage = delta => setImage(current => (Math.min(current, imageCount - 1) + delta + imageCount) % imageCount);
   return <><div className="breadcrumb"><Link to="/catalog">Catalog</Link><ChevronRight size={14}/>{p.name}</div>
     <div className="detail-grid"><div><div className="detail-image"
@@ -175,18 +142,17 @@ export function ProductDetails() {
         touchStart.current = null;
         if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) selectRelativeImage(dx < 0 ? 1 : -1);
       }}>
-      {activeImages[selectedImage]?.url ? <img src={activeImages[selectedImage].url} alt={p.name + (selectedVariant ? ' in ' + selectedVariant.name : '')}/> : <ProductImage product={p}/>}
+      {p.images?.[selectedImage]?.url ? <img src={p.images[selectedImage].url} alt={p.name}/> : <ProductImage product={p}/>}
       {imageCount > 1 && <><button className="gallery-arrow previous" type="button" aria-label="Previous product image" onClick={() => selectRelativeImage(-1)}><ArrowLeft size={21}/></button>
         <button className="gallery-arrow next" type="button" aria-label="Next product image" onClick={() => selectRelativeImage(1)}><ArrowRight size={21}/></button></>}
       <span className="gallery-count" aria-live="polite">{selectedImage + 1}/{imageCount}</span>
     </div>
-      <div className="gallery">{activeImages.map((im, i) => <button className={i === selectedImage ? 'selected' : ''} key={im.publicId} onClick={() => setImage(i)} aria-label={'View image ' + (i + 1)} aria-current={i === selectedImage ? 'true' : undefined}><img src={im.url} alt=""/></button>)}</div></div>
+      <div className="gallery">{p.images?.map((im, i) => <button className={i === selectedImage ? 'selected' : ''} key={im.publicId} onClick={() => setImage(i)} aria-label={'View image ' + (i + 1)} aria-current={i === selectedImage ? 'true' : undefined}><img src={im.url} alt=""/></button>)}</div></div>
       <div className="detail-copy"><span className="eyebrow">{p.category?.name}</span><h1>{p.name}</h1>
         <Badge tone={available ? 'green' : 'red'}>{available ? 'In stock' : 'Unavailable'}</Badge>
-        {p.variants?.length > 0 && <section className="detail-colours"><strong>Colour: {selectedVariant?.name}</strong><ColourChoices product={p} selectedId={selectedVariant?._id} onSelect={variant => { setColourId(String(variant._id)); setImage(0); setQty(null); }}/></section>}
-        <div className="detail-price">{money(activePrice)} <small>/ {p.unit}</small></div><p>{p.description}</p>
-        <div className="detail-facts"><span>Minimum order <b>{p.moq} {p.unit}</b></span><span>Available stock <b>{activeStock} {p.unit}</b></span></div>
-        <div className="card-actions"><Quantity value={qty ?? p.moq} min={p.moq} max={activeStock} onChange={setQty}/>
-          <button className="btn primary" disabled={!available} onClick={() => add(p, qty ?? p.moq, selectedVariant)}><ShoppingCart size={18}/> Add to cart</button></div>
+        <div className="detail-price">{money(p.pricePaise)} <small>/ {p.unit}</small></div><p>{p.description}</p>
+        <div className="detail-facts"><span>Minimum order <b>{p.moq} {p.unit}</b></span><span>Available stock <b>{p.stock} {p.unit}</b></span></div>
+        <div className="card-actions"><Quantity value={qty ?? p.moq} min={p.moq} max={p.stock} onChange={setQty}/>
+          <button className="btn primary" disabled={!available} onClick={() => add(p, qty ?? p.moq)}><ShoppingCart size={18}/> Add to cart</button></div>
       </div></div></>;
 }

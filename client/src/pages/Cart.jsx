@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Trash2 } from 'lucide-react';
-import { cartLineKey, useApp } from '../context/AppContext';
+import { useApp } from '../context/AppContext';
 import { api, message, money, orderRequestKey, pickupDateLabel, pickupTimeLabel } from '../services/api';
 import { useResource } from '../hooks/useResource';
 import { Empty, ErrorBox, Loading, ProductImage, Quantity } from '../components/Common';
@@ -9,7 +9,7 @@ import { Empty, ErrorBox, Loading, ProductImage, Quantity } from '../components/
 function useReview() {
   const { cart, updateCart } = useApp();
   const [busy, setBusy] = useState(true), [error, setError] = useState(''), [revision, setRevision] = useState(0);
-  const ids = [...new Set(cart.map(p => p._id))].sort().join(',');
+  const ids = cart.map(p => p._id).sort().join(',');
   useEffect(() => {
     let live = true;
     if (!ids) { setBusy(false); return; }
@@ -19,18 +19,7 @@ function useReview() {
       .then(pairs => {
         if (!live) return;
         const fresh = new Map(pairs);
-        updateCart(old => old.map(p => {
-          const product = fresh.get(p._id);
-          if (!product) return { ...p, enabled: false };
-          if (!p.variantId) return product.variants?.length
-            ? { ...p, ...product, enabled: false, requiresVariant: true, quantity: p.quantity }
-            : { ...product, quantity: p.quantity };
-          const variant = product.variants?.find(option => String(option._id) === String(p.variantId));
-          if (!variant) return { ...p, ...product, enabled: false, stock: 0, quantity: p.quantity };
-          return { ...product, variantId: String(variant._id), variantName: variant.name, pricePaise: variant.pricePaise,
-            stock: variant.stock, images: variant.image ? [variant.image, ...(product.images || []).filter(image => image.publicId !== variant.image.publicId)] : product.images,
-            quantity: p.quantity };
-        }));
+        updateCart(old => old.map(p => fresh.has(p._id) ? { ...(fresh.get(p._id) || { ...p, enabled: false }), quantity: p.quantity } : p));
       }).catch(e => { if (live) setError(message(e)); }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [ids, revision]);
@@ -54,14 +43,13 @@ export function Cart() {
     <ErrorBox>{error || settingsError}</ErrorBox>
     {!cart.length ? <Empty title="Your cart is empty"><Link to="/catalog">Browse the catalog</Link></Empty> :
       <div className="cart-layout"><div className="panel cart-list">
-        {cart.map(p => <div className="cart-item" key={cartLineKey(p)}><ProductImage product={p}/>
-          <div className="cart-item-info"><Link to={'/products/' + p._id}><b>{p.name}</b></Link>{p.variantName && <span>Colour: {p.variantName}</span>}<span>{money(p.pricePaise)} / {p.unit}</span>
+        {cart.map(p => <div className="cart-item" key={p._id}><ProductImage product={p}/>
+          <div className="cart-item-info"><Link to={'/products/' + p._id}><b>{p.name}</b></Link><span>{money(p.pricePaise)} / {p.unit}</span>
             <small>Minimum {p.moq} · Stock {p.stock}</small>
-            {p.requiresVariant ? <span className="danger-text">Choose a colour again from the product page.</span>
-              : (!p.enabled || p.quantity < p.moq || p.quantity > p.stock) && <span className="danger-text">Unavailable or quantity no longer valid.</span>}
-            <Quantity value={p.quantity} min={p.moq} max={p.stock} onChange={q => updateCart(old => old.map(i => cartLineKey(i) === cartLineKey(p) ? { ...i, quantity: q } : i))}/>
+            {(!p.enabled || p.quantity < p.moq || p.quantity > p.stock) && <span className="danger-text">Unavailable or quantity no longer valid.</span>}
+            <Quantity value={p.quantity} min={p.moq} max={p.stock} onChange={q => updateCart(old => old.map(i => i._id === p._id ? { ...i, quantity: q } : i))}/>
           </div><div className="cart-item-end"><b>{money(p.pricePaise * p.quantity)}</b>
-            <button className="icon-button danger-text" aria-label={'Remove ' + p.name + (p.variantName ? ' ' + p.variantName : '')} onClick={() => updateCart(old => old.filter(i => cartLineKey(i) !== cartLineKey(p)))}><Trash2 size={18}/></button></div>
+            <button className="icon-button danger-text" aria-label={'Remove ' + p.name} onClick={() => updateCart(old => old.filter(i => i._id !== p._id))}><Trash2 size={18}/></button></div>
         </div>)}
         <Link className="subtle-link" to="/catalog"><ArrowLeft size={16}/> Continue shopping</Link>
       </div><Summary total={total} settings={settings}>
@@ -94,7 +82,7 @@ export function Checkout() {
     setSaving(true); setSubmitError('');
     try {
       const r = await api.post('/orders', { requestKey, expectedTotalPaise: total, contact: { ...contact, name: contact.name.trim(), phone }, paymentMethod, pickupStart,
-        items: cart.map(p => ({ product: p._id, ...(p.variantId ? { variantId: p.variantId } : {}), quantity: p.quantity })) });
+        items: cart.map(p => ({ product: p._id, quantity: p.quantity })) });
       updateCart([]); navigate('/orders/' + r.data._id, { state: { placed: true } });
     } catch (err) { setSubmitError(message(err)); setSlotRevision(n => n + 1); } finally { setSaving(false); }
   }
@@ -119,7 +107,7 @@ export function Checkout() {
       <Link to="/cart" className="subtle-link">Return to cart</Link>
     </form><Summary total={total} settings={settings}>
       <div className="summary-row"><span>Pickup schedule</span><b>{selectedSlot ? pickupDateLabel(selectedSlot.date) + ' · ' + pickupTimeLabel(selectedSlot) : 'Select a slot'}</b></div>
-      {cart.map(p => <div className="summary-row" key={cartLineKey(p)}><span>{p.name}{p.variantName ? ' · ' + p.variantName : ''} × {p.quantity}</span><b>{money(p.pricePaise * p.quantity)}</b></div>)}
+      {cart.map(p => <div className="summary-row" key={p._id}><span>{p.name} × {p.quantity}</span><b>{money(p.pricePaise * p.quantity)}</b></div>)}
       <button form="checkout" className="btn primary full" disabled={!requestKey || busy || saving || invalid || !!error || !!slotsError || !selectedSlot || !settings?.open || total < settings?.minOrderPaise}>
         {saving ? 'Placing order…' : 'Confirm order'}</button>
     </Summary></div></>;

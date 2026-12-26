@@ -12,8 +12,7 @@ export function Orders() {
   return <><div className="page-heading"><span className="eyebrow">Your account</span><h1>My orders</h1><p>Track pickup orders and review previous purchases.</p></div>
     {loading ? <Loading/> : error ? <ErrorBox>{error}</ErrorBox> : !data?.items?.length ? <Empty title="No orders yet"><Link to="/catalog">Explore the catalog</Link></Empty> :
       <><div className="order-list">{data.items.map(o => <Link className="panel order-row" to={'/orders/' + o._id} key={o._id}>
-        <div><strong>{o.token}</strong><small>{pickupDateLabel(o.pickup?.date)} · {pickupTimeLabel(o.pickup) || 'Legacy order'} · {o.items.length} products</small>
-          {o.items.some(item => item.variantName) && <small>{o.items.filter(item => item.variantName).map(item => item.name + ': ' + item.variantName).join(' · ')}</small>}</div>
+        <div><strong>{o.token}</strong><small>{pickupDateLabel(o.pickup?.date)} · {pickupTimeLabel(o.pickup) || 'Legacy order'} · {o.items.length} products</small></div>
         <StatusBadge status={o.status}/><b>{money(o.totalPaise)}</b><ChevronRight size={18}/></Link>)}</div>
         <div className="pagination"><button className="btn secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>
           <span>Page {page} of {data.pages}</span><button className="btn secondary" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Next</button></div></>}
@@ -34,15 +33,11 @@ export function OrderDetail({ admin = false }) {
     setBusy(true); setActionError('');
     try {
       const results = await Promise.all(order.items.map(async item => {
-        try {
-          const product = (await api.get('/products/' + item.product)).data;
-          const variant = item.variantId ? product.variants?.find(option => String(option._id) === String(item.variantId)) : null;
-          return { item, product: item.variantId && !variant ? null : product, variant };
-        }
+        try { return { item, product: (await api.get('/products/' + item.product)).data }; }
         catch { return { item, product: null }; }
       }));
       let added = 0;
-      for (const { item, product, variant } of results) if (product && add(product, item.quantity, variant)) added++;
+      for (const { item, product } of results) if (product && add(product, item.quantity)) added++;
       if (added === results.length) navigate('/cart');
       else setActionError(added + ' of ' + results.length + ' products added. Review availability and quantities in your cart.');
     } finally { setBusy(false); }
@@ -65,7 +60,7 @@ export function OrderDetail({ admin = false }) {
       {!order.pickup?.startsAt && <small>Legacy order without a pickup slot</small>}</section>
     <ErrorBox>{actionError}</ErrorBox>
     <div className="two-col"><section className="panel"><h2>Order items</h2>
-      {order.items.map(i => <div className="summary-row" key={i.product + ':' + (i.variantId || '')}><span>{i.name}{i.variantName ? ' · ' + i.variantName : ''} × {i.quantity} {i.unit}</span><b>{money(i.subtotalPaise)}</b></div>)}
+      {order.items.map(i => <div className="summary-row" key={i.product}><span>{i.name} × {i.quantity} {i.unit}</span><b>{money(i.subtotalPaise)}</b></div>)}
       <div className="summary-total"><span>Total payable</span><strong>{money(order.totalPaise)}</strong></div>
       <p className="muted">{order.paymentMethod === 'cash' ? 'Cash' : 'UPI'} at pickup · {order.paid ? 'Paid' : 'Unpaid'}</p>
       <h3>Pickup contact</h3><p>{order.contact.name} · {order.contact.phone}</p>

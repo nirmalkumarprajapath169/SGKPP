@@ -21,16 +21,11 @@ export const registerSchema = z.object({
 export const loginSchema = z.object({ identifier, password: z.string().min(1).max(72) }).strict();
 export const mediaSchema = z.object({ url: z.string().url().max(1000), publicId: z.string().regex(/^sgkpp\/[\w/-]+$/) }).strict();
 export const categorySchema = z.object({ name: text(), description: z.string().trim().max(500).optional(), image: mediaSchema.optional().nullable() }).strict();
-const productVariantInput = z.object({
-  _id: id.optional(), name: text(50), pricePaise: integer(1), stock: integer(0, 100000000), image: mediaSchema.nullable().optional()
-}).strict();
 export const productSchema = z.object({
   name: text(150), description: text(3000), category: id, pricePaise: integer(1),
   moq: integer(1, 1000000), stock: integer(0, 100000000), unit: text(30),
-  enabled: z.boolean(), featured: z.boolean(), images: z.array(mediaSchema).max(5),
-  variants: z.array(productVariantInput).max(30).optional()
-}).strict().refine(value => new Set((value.variants || []).map(variant => variant.name.trim().toLocaleLowerCase())).size === (value.variants || []).length,
-  { message: 'Colour names must be unique.', path: ['variants'] });
+  enabled: z.boolean(), featured: z.boolean(), images: z.array(mediaSchema).max(5)
+}).strict();
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 export const pickupScheduleInput = z.object({
   days: z.array(z.number().int().min(1).max(7)).min(1).max(7).refine(v => new Set(v).size === v.length, 'Duplicate days'),
@@ -44,8 +39,8 @@ export const orderInput = z.object({
   contact: z.object({ name: text(), phone }).strict(),
   pickupStart: z.iso.datetime(),
   paymentMethod: z.enum(['cash', 'upi']),
-  items: z.array(z.object({ product: id, variantId: id.optional(), quantity: integer(1, 1000000) }).strict()).min(1).max(100)
-}).strict().refine(v => new Set(v.items.map(i => i.product + ':' + (i.variantId || ''))).size === v.items.length, 'Duplicate product colours');
+  items: z.array(z.object({ product: id, quantity: integer(1, 1000000) }).strict()).min(1).max(100)
+}).strict().refine(v => new Set(v.items.map(i => i.product)).size === v.items.length, 'Duplicate products');
 export const settingsInput = z.object({
   shopName: text(), phone: z.union([phone, z.literal('')]), email: z.union([email, z.literal('')]),
   address: z.string().trim().max(500), minOrderPaise: integer(0), open: z.boolean(),

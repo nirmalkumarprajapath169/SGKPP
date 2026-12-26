@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Product, Category, ShopSettings, InventoryTransaction, Order } from '../models/index.js';
+import { Product, Category, ShopSettings, InventoryTransaction } from '../models/index.js';
 import { parse, fail, escapeRegex } from '../utils/errors.js';
 import { id, categorySchema, productSchema, integer } from '../utils/validation.js';
 import { transaction, stockAlert } from '../services/orders.js';
@@ -109,67 +109,28 @@ export function catalogRoutes(auth, config) {
   }
   router.post('/products', ...manage, async (req, res) => {
     const data = parse(productSchema, req.body);
-    data.variants ||= [];
-    await validateMedia([...data.images, ...data.variants.map(variant => variant.image)]);
-    normalizeVariants(data);
+    await validateMedia(data.images);
     const product = await transaction(async session => {
       await lockCategory(data.category, session);
       const [doc] = await Product.create([{ ...data, nameKey: data.name.toLowerCase(), nameGrams: nameGrams(data.name) }], { session });
-      if (doc.variants.length) {
-        await InventoryTransaction.insertMany(doc.variants.map(v => ({ product: doc._id, variantId: v._id, variantName: v.name,
-          delta: v.stock, reason: 'adjustment', actor: req.user._id })), { session });
-        for (const variant of doc.variants) await stockAlert(doc, Infinity, session, { id: variant._id, name: variant.name, previous: Infinity });
-      } else {
-        await InventoryTransaction.create([{ product: doc._id, delta: data.stock, reason: 'adjustment', actor: req.user._id }], { session });
-        await stockAlert(doc, Infinity, session);
-      }
+      await InventoryTransaction.create([{ product: doc._id, delta: data.stock, reason: 'adjustment', actor: req.user._id }], { session });
+      await stockAlert(doc, Infinity, session);
       return doc;
     });
     res.status(201).json(product);
   });
   router.put('/products/:id', ...manage, async (req, res) => {
     const data = parse(productSchema, req.body), productId = parse(id, req.params.id);
-    await validateMedia([...data.images, ...(data.variants || []).map(variant => variant.image)]);
+    await validateMedia(data.images);
     const product = await transaction(async session => {
       await lockCategory(data.category, session);
       const old = await Product.findOne({ _id: productId, archived: false }).session(session);
       if (!old) fail(404, 'Product not found.');
       if (req.get('if-match') && req.get('if-match') !== old.updatedAt.toISOString()) fail(409, 'Product changed. Reload before saving.');
-      if (!data.variants) data.variants = old.variants.map(variant => variant.toObject());
-      normalizeVariants(data);
-      const nextIds = new Set(data.variants.map(variant => variant._id).filter(Boolean).map(String));
-      const removedVariantIds = old.variants.filter(variant => !nextIds.has(String(variant._id))).map(variant => variant._id);
-      if (removedVariantIds.length && await Order.exists({ status: { $in: ['pending','accepted','preparing','ready'] },
-        items: { $elemMatch: { product: productId, variantId: { $in: removedVariantIds } } } }).session(session))
-        fail(409, 'A colour with reserved stock cannot be removed until its active orders are completed or cancelled.');
-      const oldVariants = new Map(old.variants.map(variant => [String(variant._id), variant]));
-      const oldBaseStock = old.stock;
+      const delta = data.stock - old.stock;
       const doc = await Product.findByIdAndUpdate(productId, { ...data, nameKey: data.name.toLowerCase(), nameGrams: nameGrams(data.name) }, { returnDocument: 'after', runValidators: true, session });
-      if (doc.variants.length) {
-        const changes = doc.variants.map(variant => {
-          const previous = oldVariants.get(String(variant._id));
-          return { product: productId, variantId: variant._id, variantName: variant.name,
-            delta: variant.stock - (previous?.stock || 0), reason: 'adjustment', actor: req.user._id };
-        }).filter(change => change.delta);
-        for (const removed of old.variants.filter(variant => !nextIds.has(String(variant._id))))
-          changes.push({ product: productId, variantId: removed._id, variantName: removed.name, delta: -removed.stock, reason: 'adjustment', actor: req.user._id });
-        if (changes.length) await InventoryTransaction.insertMany(changes, { session });
-        for (const variant of doc.variants) await stockAlert(doc, old.stock, session, {
-          id: variant._id, name: variant.name, previous: oldVariants.get(String(variant._id))?.stock ?? Infinity
-        });
-      } else {
-        if (old.variants.length) {
-          const changes = old.variants.map(variant => ({ product: productId, variantId: variant._id, variantName: variant.name,
-            delta: -variant.stock, reason: 'adjustment', actor: req.user._id }));
-          if (data.stock) changes.push({ product: productId, delta: data.stock, reason: 'adjustment', actor: req.user._id });
-          if (changes.length) await InventoryTransaction.insertMany(changes, { session });
-          await stockAlert(doc, Infinity, session);
-        } else {
-          const delta = data.stock - oldBaseStock;
-          if (delta) await InventoryTransaction.create([{ product: productId, delta, reason: 'adjustment', actor: req.user._id }], { session });
-          if (delta) await stockAlert(doc, oldBaseStock, session);
-        }
-      }
+      if (delta) await InventoryTransaction.create([{ product: productId, delta, reason: 'adjustment', actor: req.user._id }], { session });
+      if (delta) await stockAlert(doc, old.stock, session);
       return doc;
     });
     res.json(product);
@@ -181,8 +142,6 @@ export function catalogRoutes(auth, config) {
       const old = await Product.findOne({ _id: productId, archived: false }).session(session);
       if (!old) fail(404, 'Product not found.');
       if (req.get('if-match') && req.get('if-match') !== old.updatedAt.toISOString()) fail(409, 'Product changed. Reload before saving.');
-      if (old.variants.length && (data.pricePaise !== undefined || data.stock !== undefined))
-        fail(409, 'Edit colour prices and stock in the product form.');
       const doc = await Product.findByIdAndUpdate(productId, data, { returnDocument: 'after', runValidators: true, session });
       if (data.stock !== undefined && data.stock !== old.stock)
         await InventoryTransaction.create([{ product: productId, delta: data.stock - old.stock, reason: 'adjustment', actor: req.user._id }], { session });
@@ -197,11 +156,4 @@ export function catalogRoutes(auth, config) {
     res.json({ ok: true });
   });
   return router;
-}
-function normalizeVariants(data) {
-  if (!data.variants.length) return data;
-  data.pricePaise = Math.min(...data.variants.map(variant => variant.pricePaise));
-  data.stock = data.variants.reduce((total, variant) => total + variant.stock, 0);
-  if (!Number.isSafeInteger(data.stock) || data.stock > 100000000) fail(400, 'Combined colour stock exceeds the allowed limit.');
-  return data;
 }
