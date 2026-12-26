@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Box, Boxes, ChevronRight, Layers3, Package, Search, ShoppingCart, Sparkles, Store as StoreIcon, Tags } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { Badge, CategorySearch, Empty, ErrorBox, filterCategories, Loading, ProductImage, Quantity } from '../components/Common';
-import { useDebounce, useResource } from '../hooks/useResource';
+import { Badge, CategorySearch, DebouncedSearchInput, Empty, ErrorBox, filterCategories, Loading, ProductImage, Quantity } from '../components/Common';
+import { useResource } from '../hooks/useResource';
 import { money } from '../services/api';
 
 export function ShopStatus() {
@@ -98,16 +98,15 @@ export function Catalog() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get('search') || '');
   const [categorySearch, setCategorySearch] = useState('');
-  const debounced = useDebounce(search);
   const category = params.get('category') || '', sort = params.get('sort') || 'newest', page = Number(params.get('page') || 1);
   const categories = useResource('/categories');
   const matchingCategories = filterCategories(categories.data || [], categorySearch);
-  const products = useResource('/products', { search: debounced, category: category || undefined, sort, page });
+  const products = useResource('/products', { search, category: category || undefined, sort, page });
   const update = (key, value) => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key);
     if (key !== 'page') next.delete('page'); setParams(next); };
   return <><div className="page-heading"><span className="eyebrow">Shop inventory</span><h1>Product catalog</h1><p>Find products and review minimum order quantities.</p></div>
     <div className="filter-bar">
-      <div className="search-field"><Search size={18}/><input placeholder="Search by product name" value={search} onChange={e => { setSearch(e.target.value); if (page !== 1) update('page', ''); }}/></div>
+      <div className="search-field"><Search size={18}/><DebouncedSearchInput aria-label="Search by product name" placeholder="Search by product name" value={search} onChange={value => { setSearch(value); if (page !== 1) update('page', ''); }}/></div>
       <select aria-label="Category" value={category} onChange={e => update('category', e.target.value)}><option value="">All categories</option>
         {categories.data?.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select>
       <select aria-label="Sort products" value={sort} onChange={e => update('sort', e.target.value)}><option value="newest">Newest first</option><option value="name">Name A–Z</option><option value="price-asc">Price low to high</option><option value="price-desc">Price high to low</option></select>

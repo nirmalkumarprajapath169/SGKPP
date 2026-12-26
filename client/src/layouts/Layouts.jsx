@@ -8,6 +8,16 @@ import { useEffect } from 'react';
 import { InstallApp } from '../components/InstallApp';
 import { CosmicBackdrop } from '../components/CosmicBackdrop';
 import { ThemeToggle } from '../components/ThemeToggle';
+import { DebouncedSearchInput } from '../components/Common';
+function HeaderSearch({ mobile = false, onNavigate }) {
+  const [search, setSearch] = useState('');
+  const navigate = useNavigate();
+  const go = event => { event.preventDefault(); navigate('/catalog?search=' + encodeURIComponent(search.trim())); onNavigate?.(); };
+  return <form className={mobile ? 'mobile-search' : 'header-search'} onSubmit={go}>
+    <Search size={mobile ? 18 : 19}/><DebouncedSearchInput aria-label={mobile ? 'Search products on mobile' : 'Search products'} placeholder="Search products…" value={search} onChange={setSearch}/>
+    <button aria-label={mobile ? 'Go to product search' : 'Submit search'}>{mobile ? 'Go' : <span>Search</span>}</button>
+  </form>;
+}
 export function Brand() {
   const { settings } = useApp();
   return <Link to="/" className="brand">
@@ -17,9 +27,8 @@ export function Brand() {
 }
 export function ShopLayout() {
   const { user, cart, toast, settings } = useApp();
-  const [search, setSearch] = useState(''), [menu, setMenu] = useState(false), [unread, setUnread] = useState(0);
+  const [menu, setMenu] = useState(false), [unread, setUnread] = useState(0);
   const cartQuantity = cart.reduce((total, item) => total + item.quantity, 0);
-  const navigate = useNavigate();
   useEffect(() => {
     if (!user) { setUnread(0); return; }
     const refresh = () => api.get('/notifications').then(r => setUnread(r.data.unread)).catch(() => {});
@@ -28,13 +37,11 @@ export function ShopLayout() {
     window.addEventListener('sgkpp-update', update);
     return () => { clearInterval(timer); window.removeEventListener('focus', refresh); window.removeEventListener('sgkpp-update', update); };
   }, [user]);
-  const go = e => { e.preventDefault(); navigate('/catalog?search=' + encodeURIComponent(search.trim())); setMenu(false); };
   return <div className="shop-shell cosmic-shop">
     <CosmicBackdrop/>
     <header className="shop-header"><div className="header-inner">
       <Brand/>
-      {user && <form className="header-search" onSubmit={go}><Search size={19}/><input aria-label="Search products" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/>
-        <button aria-label="Submit search"><span>Search</span></button></form>}
+      {user && <HeaderSearch/>}
       <div className="header-actions">
         <InstallApp/>
         <ThemeToggle/>
@@ -48,7 +55,7 @@ export function ShopLayout() {
       <NavLink to="/" end>Home</NavLink><NavLink to="/catalog">Product catalog</NavLink>
       {user?.role === 'customer' && <NavLink to="/orders">My orders</NavLink>}
       {user?.role === 'admin' && <NavLink to="/admin">Admin dashboard</NavLink>}
-      <form className="mobile-search" onSubmit={go}><Search size={18}/><input aria-label="Search products on mobile" placeholder="Search products…" value={search} onChange={e => setSearch(e.target.value)}/><button>Go</button></form>
+      <HeaderSearch mobile onNavigate={() => setMenu(false)}/>
     </div></nav>}</header>
     <main className="shop-main"><Outlet/></main>
     <footer className="shop-footer"><span>{'© ' + new Date().getFullYear() + ' ' + (settings?.shopName || 'Shree Sundha Plast')}</span><span>Wholesale ordering portal</span></footer>

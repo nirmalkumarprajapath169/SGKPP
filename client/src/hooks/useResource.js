@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, message } from '../services/api';
 export function useResource(path, params, revision = 0) {
   const [data, setData] = useState(null), [error, setError] = useState(''), [loading, setLoading] = useState(true);
+  const lastPath = useRef(null);
   const key = JSON.stringify(params || {});
   useEffect(() => {
     if (!path) { setLoading(false); return; }
+    const pathChanged = lastPath.current !== path;
+    lastPath.current = path;
+    if (pathChanged) { setData(null); setLoading(true); }
     const controller = new AbortController();
     let pending = false, debounce;
     async function load(initial = false) {
       if (pending || controller.signal.aborted) return;
       pending = true;
-      if (initial) { setLoading(true); setError(''); }
+      if (initial) { if (pathChanged || data === null) setLoading(true); setError(''); }
       try {
         const response = await api.get(path, { params: JSON.parse(key), signal: controller.signal });
         if (!controller.signal.aborted) { setData(response.data); setError(''); }

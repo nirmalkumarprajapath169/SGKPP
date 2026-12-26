@@ -3,9 +3,9 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, Boxes, ClipboardList, IndianRupee, Package, Plus, Search, Users } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useApp } from '../context/AppContext';
-import { useDebounce, useResource } from '../hooks/useResource';
+import { useResource } from '../hooks/useResource';
 import { api, dateTime, message, money, statusName, pickupDateLabel, pickupTimeLabel } from '../services/api';
-import { Badge, CategorySearch, Empty, ErrorBox, filterCategories, ImagePicker, Loading, Notice, StatusBadge } from '../components/Common';
+import { Badge, CategorySearch, DebouncedSearchInput, Empty, ErrorBox, filterCategories, ImagePicker, Loading, Notice, StatusBadge } from '../components/Common';
 
 function Heading({ title, description, children }) {
   return <div className="admin-heading"><div><span className="eyebrow">Shop workspace</span><h1>{title}</h1><p>{description}</p></div>{children}</div>;
@@ -15,7 +15,7 @@ function Pager({ page, pages, setPage }) {
     <span>Page {page} of {pages}</span><button className="btn secondary" disabled={page >= pages} onClick={() => setPage(page + 1)}>Next</button></div>;
 }
 function SearchBox({ value, onChange, placeholder }) {
-  return <div className="search-field"><Search size={18}/><input placeholder={placeholder} value={value} onChange={e => onChange(e.target.value)}/></div>;
+  return <div className="search-field"><Search size={18}/><DebouncedSearchInput aria-label={placeholder} placeholder={placeholder} value={value} onChange={onChange}/></div>;
 }
 export function Dashboard() {
   const { data: d, loading, error } = useResource('/admin/analytics');
@@ -150,8 +150,8 @@ function ProductRow({ p, onChange }) {
 export function ProductsAdmin() {
   const [search, setSearch] = useState(''), [category, setCategory] = useState(''), [availability, setAvailability] = useState('all'), [sort, setSort] = useState('newest');
   const [page, setPage] = useState(1), [revision, setRevision] = useState(0);
-  const q = useDebounce(search), cats = useResource('/categories');
-  const { data, loading, error } = useResource('/products', { manage: 'true', search: q, category: category || undefined, availability, sort, page }, revision);
+  const cats = useResource('/categories');
+  const { data, loading, error } = useResource('/products', { manage: 'true', search, category: category || undefined, availability, sort, page }, revision);
   return <><Heading title="Products" description="Manage pricing, availability, and inventory."><Link className="btn primary" to="/admin/products/new"><Plus size={18}/> Add product</Link></Heading>
     <div className="filter-bar"><SearchBox value={search} onChange={v => { setSearch(v); setPage(1); }} placeholder="Search products"/>
       <select value={category} aria-label="Category" onChange={e => { setCategory(e.target.value); setPage(1); }}><option value="">All categories</option>{cats.data?.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select>
@@ -209,8 +209,7 @@ export function OrdersAdmin() {
   const [params] = useSearchParams();
   const [search, setSearch] = useState(''), [status, setStatus] = useState(params.get('status') || ''), [date, setDate] = useState(''), [page, setPage] = useState(1);
   const [pickupDate, setPickupDate] = useState(''), [upcoming, setUpcoming] = useState(params.get('upcoming') === 'true');
-  const q = useDebounce(search);
-  const { data, loading, error } = useResource('/orders', { search: q, status: status || undefined, date: date || undefined,
+  const { data, loading, error } = useResource('/orders', { search, status: status || undefined, date: date || undefined,
     pickupDate: pickupDate || undefined, upcoming: upcoming ? 'true' : undefined, page });
   const groups = new Map();
   for (const order of data?.items || []) {
@@ -238,7 +237,7 @@ export function OrdersAdmin() {
 }
 export function CustomersAdmin() {
   const [search, setSearch] = useState(''), [page, setPage] = useState(1), [revision, setRevision] = useState(0), [err, setErr] = useState('');
-  const q = useDebounce(search), { data, loading, error } = useResource('/admin/customers', { search: q, page }, revision);
+  const { data, loading, error } = useResource('/admin/customers', { search, page }, revision);
   async function toggle(u) {
     if (!window.confirm((u.active ? 'Deactivate ' : 'Activate ') + u.name + '?')) return;
     try { await api.patch('/admin/customers/' + u.id, { active: !u.active }); setRevision(n => n + 1); setErr(''); }

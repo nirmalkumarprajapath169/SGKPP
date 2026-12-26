@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { AlertCircle, Camera, Check, ImagePlus, LoaderCircle, Package, Search, X } from 'lucide-react';
 import { upload, money } from '../services/api';
 import { validatePhoto } from '../services/image';
@@ -70,9 +70,31 @@ export const filterCategories = (categories = [], query = '') => {
   const normalized = query.trim().toLocaleLowerCase();
   return normalized ? categories.filter(category => category.name.toLocaleLowerCase().includes(normalized)) : categories;
 };
+export const DebouncedSearchInput = forwardRef(function DebouncedSearchInput({ value, onChange, delay = 300, ...props }, ref) {
+  const [draft, setDraft] = useState(value || '');
+  const onChangeRef = useRef(onChange), lastEmitted = useRef(value || '');
+  onChangeRef.current = onChange;
+  useEffect(() => {
+    if ((value || '') !== draft) { setDraft(value || ''); lastEmitted.current = value || ''; }
+  }, [value]);
+  useEffect(() => {
+    if (draft === lastEmitted.current) return;
+    const timer = setTimeout(() => { lastEmitted.current = draft; onChangeRef.current(draft); }, delay);
+    return () => clearTimeout(timer);
+  }, [draft, delay]);
+  return <input {...props} ref={ref} value={draft} onChange={event => setDraft(event.target.value)}/>;
+});
 export function CategorySearch({ value, onChange }) {
+  const inputRef = useRef(null), [draft, setDraft] = useState(value || ''), lastEmitted = useRef(value || '');
+  useEffect(() => { if ((value || '') !== lastEmitted.current) { setDraft(value || ''); lastEmitted.current = value || ''; } }, [value]);
+  useEffect(() => {
+    if (draft === lastEmitted.current) return;
+    const timer = setTimeout(() => { lastEmitted.current = draft; onChange(draft); }, 300);
+    return () => clearTimeout(timer);
+  }, [draft, onChange]);
+  const clear = () => { setDraft(''); if (lastEmitted.current) { lastEmitted.current = ''; onChange(''); } inputRef.current?.focus(); };
   return <div className="search-field category-search"><Search size={18}/>
-    <input aria-label="Search categories" placeholder="Search categories..." value={value} onChange={event => onChange(event.target.value)}/>
-    {value && <button type="button" aria-label="Clear category search" onClick={() => onChange('')}><X size={18}/></button>}
+    <input ref={inputRef} aria-label="Search categories" placeholder="Search categories..." value={draft} onChange={event => setDraft(event.target.value)}/>
+    {draft && <button type="button" aria-label="Clear category search" onClick={clear}><X size={18}/></button>}
   </div>;
 }

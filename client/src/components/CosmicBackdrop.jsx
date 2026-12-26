@@ -8,7 +8,9 @@ export function CosmicBackdrop() {
     if (!canvas || !context) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const stars = [], sparks = [];
-    let width = 0, height = 0, raf = 0, nextShootingStar = 0, hidden = document.hidden;
+    let width = 0, height = 0, raf = 0, nextShootingStar = 0, hidden = document.hidden, lastFrame = -1;
+    const lowPower = window.matchMedia('(max-width: 700px), (pointer: coarse)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+    const frameInterval = lowPower ? 1000 / 30 - 3 : 1000 / 45 - 3;
     let dayMode = document.documentElement.dataset.theme === 'day';
     const random = (min, max) => min + Math.random() * (max - min);
     function resize() {
@@ -18,7 +20,9 @@ export function CosmicBackdrop() {
       canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
       context.setTransform(dpr, 0, 0, dpr, 0, 0);
       stars.length = 0;
-      const count = Math.min(115, Math.max(48, Math.floor(width * height / 8500)));
+      const count = lowPower
+        ? Math.min(54, Math.max(26, Math.floor(width * height / 15000)))
+        : Math.min(115, Math.max(48, Math.floor(width * height / 8500)));
       for (let i = 0; i < count; i++) stars.push({ x: random(0, width), y: random(0, height), r: random(.45, 1.55), alpha: random(.3, .95), depth: random(.1, 1), phase: random(0, 6) });
     }
     function shoot(now) {
@@ -29,6 +33,9 @@ export function CosmicBackdrop() {
     }
     function paint(now) {
       if (hidden || motion.matches || dayMode) return;
+      if (lastFrame >= 0 && now - lastFrame < frameInterval) { raf = requestAnimationFrame(paint); return; }
+      const elapsed = lastFrame >= 0 ? Math.min((now - lastFrame) / 1000, .05) : .016;
+      lastFrame = now;
       const time = now / 1000, scroll = window.scrollY || 0;
       context.clearRect(0, 0, width, height);
       for (const star of stars) {
@@ -39,7 +46,7 @@ export function CosmicBackdrop() {
       }
       if (now >= nextShootingStar) shoot(now);
       for (let i = sparks.length - 1; i >= 0; i--) {
-        const star = sparks[i]; star.age += .016;
+        const star = sparks[i]; star.age += elapsed;
         const progress = star.age / star.duration;
         if (!star.broken && progress >= star.breakAt) {
           star.broken = true;
@@ -51,7 +58,7 @@ export function CosmicBackdrop() {
         }
         if (progress >= 1) { sparks.splice(i, 1); continue; }
         if (!star.broken) {
-          star.x += star.vx * .016; star.y += star.vy * .016;
+          star.x += star.vx * elapsed; star.y += star.vy * elapsed;
           const gradient = context.createLinearGradient(star.x - star.vx / 42, star.y - star.vy / 42, star.x, star.y);
           gradient.addColorStop(0, 'rgba(207,190,255,0)'); gradient.addColorStop(1, 'rgba(255,250,255,.95)');
           context.strokeStyle = gradient; context.lineWidth = 1.8; context.beginPath();
@@ -59,7 +66,7 @@ export function CosmicBackdrop() {
           context.lineTo(star.x, star.y); context.stroke();
         }
         for (let p = (star.particles || []).length - 1; p >= 0; p--) {
-          const spark = star.particles[p]; spark.life -= .016; spark.x += spark.vx * .016; spark.y += spark.vy * .016;
+          const spark = star.particles[p]; spark.life -= elapsed; spark.x += spark.vx * elapsed; spark.y += spark.vy * elapsed;
           if (spark.life <= 0) { star.particles.splice(p, 1); continue; }
           context.fillStyle = `rgba(255,229,190,${spark.life * 1.7})`; context.fillRect(spark.x, spark.y, 2, 2);
         }
