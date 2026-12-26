@@ -55,7 +55,7 @@ export function ProductCard({ product: p }) {
           <span aria-live="polite">{quantity}</span>
           <button type="button" aria-label={'Increase ' + p.name + ' quantity'} disabled={!available || quantity >= p.stock} onClick={() => adjust(1)}>+</button>
         </div> : <button type="button" className="btn primary compact card-add-button" aria-label={'Add ' + p.name + ' to cart at minimum quantity ' + p.moq}
-          title={'Add minimum quantity (' + p.moq + ') to cart'} disabled={!available || adding} onClick={addMinimum}><ShoppingCart size={17}/></button>}
+          title={'Add minimum quantity (' + p.moq + ') to cart'} disabled={!available || adding} onClick={addMinimum}><span>Add to cart</span><ShoppingCart size={17}/></button>}
       </div>
     </div>
   </article>;
