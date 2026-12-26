@@ -276,13 +276,21 @@ describe('wholesale API', () => {
     await mutate(admin, 'delete', '/products/' + p._id).expect(200);
     await admin.get('/api/products/' + p._id).expect(404);
   });
-  it('marks notifications read for their owner', async () => {
+  it('marks and deletes notifications only for their owner', async () => {
     const { body } = await admin.get('/api/notifications').expect(200);
     expect(body.unread).toBeGreaterThan(0);
     await mutate(admin, 'patch', '/notifications/read-all').expect(200);
     expect((await admin.get('/api/notifications').expect(200)).body.unread).toBe(0);
+    const ownItem = body.items[0];
+    await mutate(other, 'delete', '/notifications/' + ownItem._id).expect(404);
+    await mutate(admin, 'delete', '/notifications/' + ownItem._id).expect(200);
+    await mutate(admin, 'delete', '/notifications/' + ownItem._id).expect(404);
+    expect((await admin.get('/api/notifications').expect(200)).body.items.some(item => item._id === ownItem._id)).toBe(false);
     const otherNotifications = (await other.get('/api/notifications').expect(200)).body;
     expect(otherNotifications.items).toHaveLength(0);
+    const cleared = await mutate(admin, 'delete', '/notifications').expect(200);
+    expect(cleared.body).toMatchObject({ ok: true });
+    expect((await admin.get('/api/notifications').expect(200)).body.items).toHaveLength(0);
   });
   it('carries a customer order and admin session through the production proxy', async () => {
     const site = 'https://shop.example.com', secret = 'p'.repeat(48);

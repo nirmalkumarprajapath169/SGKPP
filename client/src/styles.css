@@ -150,6 +150,7 @@ fieldset{border:1px solid var(--line);border-radius:10px;padding:12px;display:fl
 .timeline-item i{display:grid;place-items:center;border:2px solid #c5d0c5;border-radius:50%;width:22px;height:22px;background:white;z-index:1}
 .timeline-item.done i{background:var(--green);border-color:var(--green);color:#fff}.timeline-item small{display:block}
 .notification{display:flex;align-items:start;gap:12px;padding:15px}.notification>div{flex:1}.notification small,.notification a{display:block}.notification.unread{border-left:4px solid #4f8761}.notification a{color:var(--green);font-size:.85rem}
+.notification-toolbar{gap:9px;flex-wrap:wrap}.notification .notification-delete{width:36px;height:36px;flex:0 0 36px;color:#ffb9c0;border-color:rgba(255,185,192,.3)}
 .admin-shell{min-height:100vh;display:flex;background:#f4f6f1}
 .admin-sidebar{position:sticky;top:0;height:100vh;width:244px;flex-shrink:0;background:#fff;border-right:1px solid var(--line);padding:23px 15px;display:flex;flex-direction:column}
 .admin-sidebar .brand{padding:0 5px 24px;border-bottom:1px solid var(--line);white-space:normal}
@@ -324,6 +325,7 @@ td a{color:var(--green);font-weight:650}
 .cosmic-shop .notification small{color:#c9bfdc}
 .cosmic-shop .notification a{color:#c9b4ff}
 .cosmic-shop .notification .text-button{color:#d5c4ff}
+.cosmic-shop .notification .notification-delete{background:rgba(255,255,255,.06);color:#ffc1c7}
 .cosmic-shop .shop-main>.btn.secondary{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.32);color:#f5f0ff}
 .cosmic-shop .page-heading p,.cosmic-shop .muted{color:#d0c6dd}.cosmic-shop .search-field,.cosmic-shop .filter-bar select{background:#eee8f7;border-color:#d7cce9;color:#261d42}
 .cosmic-shop .empty{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.2);color:#ded5eb}
@@ -573,6 +575,7 @@ html[data-theme="day"] .mobile-app-nav,html[data-theme="day"] .mobile-admin-nav{
 html[data-theme="day"] .mobile-app-nav>a,html[data-theme="day"] .mobile-admin-nav>a,html[data-theme="day"] .mobile-admin-nav>button{color:#456781}
 html[data-theme="day"] .mobile-app-nav>a.active,html[data-theme="day"] .mobile-admin-nav>a.active{background:rgba(22,135,200,.13);color:#096fa9}
 html[data-theme="day"] .cosmic-shop .account-link{background:rgba(255,255,255,.58);border:1px solid rgba(67,145,196,.4);border-radius:999px;padding:0 10px;color:#111!important}
+html[data-theme="day"] .cosmic-shop .notification .notification-delete{background:rgba(164,44,57,.07);border-color:rgba(164,44,57,.25);color:#a3313b}
 
 /* Keep the card's cart control centered and stable as it changes state. */
 .cosmic-shop .product-card .card-actions{width:100%;justify-content:center;flex-wrap:nowrap}

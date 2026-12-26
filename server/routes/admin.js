@@ -120,5 +120,14 @@ export function notificationRoutes(auth) {
     if (!doc) fail(404, 'Notification not found.');
     res.json({ ok: true });
   });
+  router.delete('/', async (req, res) => {
+    const result = await Notification.deleteMany({ user: req.user._id });
+    res.json({ ok: true, deleted: result.deletedCount });
+  });
+  router.delete('/:id', async (req, res) => {
+    const result = await Notification.deleteOne({ _id: parse(id, req.params.id), user: req.user._id });
+    if (!result.deletedCount) fail(404, 'Notification not found.');
+    res.json({ ok: true });
+  });
   return router;
 }

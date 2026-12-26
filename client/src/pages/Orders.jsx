@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
-import { Bell, Check, ChevronRight, RotateCcw } from 'lucide-react';
+import { Bell, Check, ChevronRight, RotateCcw, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useResource } from '../hooks/useResource';
 import { api, dateTime, message, money, statusName, pickupDateLabel, pickupTimeLabel } from '../services/api';
@@ -81,16 +81,22 @@ export function Notifications() {
   const [revision, setRevision] = useState(0), [actionError, setActionError] = useState('');
   const { data, loading, error } = useResource('/notifications', {}, revision);
   async function read(id) {
-    try { await api.patch('/notifications/' + (id ? id + '/read' : 'read-all')); setRevision(n => n + 1); }
+    try { await api.patch('/notifications/' + (id ? id + '/read' : 'read-all')); setRevision(n => n + 1); window.dispatchEvent(new CustomEvent('sgkpp-update', { detail: 'notifications' })); }
+    catch (e) { setActionError(message(e)); }
+  }
+  async function remove(id) {
+    try { await api.delete(id ? '/notifications/' + id : '/notifications'); setRevision(n => n + 1); setActionError(''); window.dispatchEvent(new CustomEvent('sgkpp-update', { detail: 'notifications' })); }
     catch (e) { setActionError(message(e)); }
   }
   return <><div className="page-heading"><span className="eyebrow">Updates</span><h1>Notifications</h1></div>
     <ErrorBox>{actionError || error}</ErrorBox>
     {loading ? <Loading/> : !data?.items.length ? <Empty title="All caught up">Your order and inventory updates will appear here.</Empty> :
-      <><button className="btn secondary mb" disabled={!data.unread} onClick={() => read()}>Mark all as read</button>
+      <><div className="actions notification-toolbar"><button className="btn secondary mb" disabled={!data.unread} onClick={() => read()}>Mark all as read</button>
+        <button className="btn danger compact mb" onClick={() => { if (window.confirm('Delete all notifications from your account?')) remove(); }}>Delete all</button></div>
         <div className="order-list">{data.items.map(n => <div key={n._id} className={'panel notification ' + (!n.read ? 'unread' : '')}>
           <Bell size={19}/><div><strong>{n.message}</strong><small>{dateTime(n.createdAt)}</small>
             {n.order && <Link to={(user?.role === 'admin' ? '/admin/orders/' : '/orders/') + n.order}>View order</Link>}</div>
-          {!n.read && <button className="text-button" onClick={() => read(n._id)}>Mark read</button>}</div>)}</div></>}
+          {!n.read && <button className="text-button" onClick={() => read(n._id)}>Mark read</button>}
+          <button type="button" className="icon-button notification-delete" aria-label={'Delete notification: ' + n.message} title="Delete notification" onClick={() => remove(n._id)}><Trash2 size={17}/></button></div>)}</div></>}
   </>;
 }
