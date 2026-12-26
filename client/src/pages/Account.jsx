@@ -30,9 +30,9 @@ export function AuthPage({ register = false }) {
     <ErrorBox>{error}</ErrorBox>
     {register && <label>Full name<input required maxLength={100} autoComplete="name" {...field('name')}/></label>}
     {register ? <>
-      <label>10-digit Indian mobile number<input required type="tel" inputMode="tel" autoComplete="tel-national" placeholder="98765 43210" {...field('phone')}/></label>
+      <label>10-digit Indian mobile number<input required type="tel" inputMode="tel" autoComplete="tel-national" {...field('phone')}/></label>
     </> : <>
-      <label>10-digit Indian mobile number<input required autoComplete="username" placeholder="98765 43210" {...field('identifier')}/></label>
+      <label>10-digit Indian mobile number<input required autoComplete="username" {...field('identifier')}/></label>
       <small className="muted">Existing customer accounts and shop admins can still sign in with their saved email.</small>
     </>}
     <div className="password-field"><label htmlFor="auth-password">Password</label>
