@@ -7,7 +7,7 @@ import { useResource } from '../hooks/useResource';
 import { Empty, ErrorBox, Loading, ProductImage, Quantity } from '../components/Common';
 
 function useReview() {
-  const { cart, updateCart } = useApp();
+  const { cart, updateCart, notify } = useApp();
   const [busy, setBusy] = useState(true), [error, setError] = useState(''), [revision, setRevision] = useState(0);
   const ids = cart.map(p => p._id).sort().join(',');
   useEffect(() => {
@@ -19,7 +19,9 @@ function useReview() {
       .then(pairs => {
         if (!live) return;
         const fresh = new Map(pairs);
-        updateCart(old => old.map(p => fresh.has(p._id) ? { ...(fresh.get(p._id) || { ...p, enabled: false }), quantity: p.quantity } : p));
+        const removed = pairs.filter(([, product]) => !product).length;
+        updateCart(old => old.filter(p => fresh.get(p._id) !== null).map(p => fresh.has(p._id) ? { ...fresh.get(p._id), quantity: p.quantity } : p));
+        if (removed) notify(`${removed} unavailable product${removed === 1 ? ' was' : 's were'} removed from your cart.`);
       }).catch(e => { if (live) setError(message(e)); }).finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [ids, revision]);

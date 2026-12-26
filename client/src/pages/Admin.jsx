@@ -59,7 +59,8 @@ export function CategoriesAdmin() {
   const [form, setForm] = useState(blank), [editing, setEditing] = useState(''), [feedback, setFeedback] = useState(''), [err, setErr] = useState('');
   const [uploading, setUploading] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState(null), [deleteUsage, setDeleteUsage] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(''), [deleting, setDeleting] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(''), [deleteMode, setDeleteMode] = useState('move');
+  const [deleteTypedName, setDeleteTypedName] = useState(''), [deleteError, setDeleteError] = useState(''), [deleting, setDeleting] = useState(false);
   const [categorySearch, setCategorySearch] = useState('');
   const matchingCategories = filterCategories(data || [], categorySearch);
   async function save(e) {
@@ -73,27 +74,37 @@ export function CategoriesAdmin() {
     try {
       const { data: usage } = await api.get('/categories/' + category._id + '/usage');
       if (usage.productCount) {
-        setDeleteCandidate(category); setDeleteUsage(usage); setDeleteTarget(''); return;
+        setDeleteCandidate(category); setDeleteUsage(usage); setDeleteTarget(''); setDeleteMode('move');
+        setDeleteTypedName(''); setDeleteError(''); return;
       }
       if (!window.confirm(`Delete the empty category “${category.name}”?`)) return;
       await api.delete('/categories/' + category._id);
-      finishDelete(category._id, 0);
+      finishDelete(category._id);
     } catch (e) { setErr(message(e)); }
   }
-  function finishDelete(id, moved) {
-    setRevision(n => n + 1); setFeedback(moved ? `${moved} products moved and category deleted.` : 'Category deleted.');
+  function finishDelete(id, result = {}) {
+    setRevision(n => n + 1);
+    setFeedback(result.deletedProducts ? `${result.deletedProducts} products and the category were deleted.` :
+      result.movedProducts ? `${result.movedProducts} products moved and category deleted.` : 'Category deleted.');
     if (editing === id) { setEditing(''); setForm(blank); }
-    setDeleteCandidate(null); setDeleteUsage(null); setDeleteTarget('');
+    setDeleteCandidate(null); setDeleteUsage(null); setDeleteTarget(''); setDeleteTypedName(''); setDeleteError('');
   }
   async function moveAndDelete() {
     if (!deleteCandidate || !deleteTarget || deleting) return;
-    const moved = deleteUsage.productCount;
-    if (!window.confirm(`Move all ${moved} products, including hidden products, to the selected category and delete “${deleteCandidate.name}”?`)) return;
+    if (!window.confirm(`Move all ${deleteUsage.productCount} products, including hidden products, to the selected category and delete “${deleteCandidate.name}”?`)) return;
     setDeleting(true); setErr('');
     try {
-      await api.delete('/categories/' + deleteCandidate._id, { data: { moveToCategory: deleteTarget } });
-      finishDelete(deleteCandidate._id, moved);
-    } catch (e) { setErr(message(e)); } finally { setDeleting(false); }
+      const { data: result } = await api.delete('/categories/' + deleteCandidate._id, { data: { moveToCategory: deleteTarget } });
+      finishDelete(deleteCandidate._id, result);
+    } catch (e) { setDeleteError(message(e)); } finally { setDeleting(false); }
+  }
+  async function deleteProductsAndCategory() {
+    if (!deleteCandidate || deleteTypedName !== deleteCandidate.name || deleting) return;
+    setDeleting(true); setDeleteError('');
+    try {
+      const { data: result } = await api.delete('/categories/' + deleteCandidate._id, { data: { deleteProducts: true } });
+      finishDelete(deleteCandidate._id, result);
+    } catch (e) { setDeleteError(message(e)); } finally { setDeleting(false); }
   }
   return <><Heading title="Categories" description="Organize the catalog and manage category images."/>
     <ErrorBox>{err || error}</ErrorBox>{feedback && <Notice>{feedback}</Notice>}
@@ -108,13 +119,32 @@ export function CategoriesAdmin() {
         <button className="text-button danger-text" disabled={deleting} onClick={() => remove(c)}>Delete</button></div></div>)}</section></div>
     {deleteCandidate && deleteUsage && <div className="category-delete-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !deleting) setDeleteCandidate(null); }}>
       <section className="category-delete-dialog" role="dialog" aria-modal="true" aria-labelledby="category-delete-title">
-        <h2 id="category-delete-title">Move products and delete category</h2>
-        <p><strong>{deleteUsage.productCount}</strong> products use “{deleteCandidate.name}”: {deleteUsage.activeCount} active and {deleteUsage.archivedCount} hidden or previously deleted. All will be moved; product records and existing orders will be kept.</p>
-        <label>Move products to<select required value={deleteTarget} onChange={event => setDeleteTarget(event.target.value)}>
-          <option value="">Choose a destination category</option>{data?.filter(c => c._id !== deleteCandidate._id).map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
-        </select></label>
-        {!data?.some(c => c._id !== deleteCandidate._id) && <p className="danger-text">Create another category first, then move these products.</p>}
-        <div className="actions"><button className="btn danger" disabled={!deleteTarget || deleting} onClick={moveAndDelete}>{deleting ? 'Moving…' : 'Move products and delete'}</button>
+        <h2 id="category-delete-title">Delete category “{deleteCandidate.name}”?</h2>
+        <p><strong>{deleteUsage.productCount}</strong> products use this category, including {deleteUsage.archivedCount} hidden or previously deleted products.</p>
+        <div className="category-delete-options">
+          <label className={'category-delete-option ' + (deleteMode === 'move' ? 'selected' : '')}>
+            <input type="radio" name="category-delete-mode" checked={deleteMode === 'move'} onChange={() => { setDeleteMode('move'); setDeleteError(''); }}/>
+            <span><strong>Move products to another category, then delete</strong><small>Recommended. Products, stock and order history are kept.</small></span>
+          </label>
+          <label className={'category-delete-option destructive ' + (deleteMode === 'delete' ? 'selected' : '')}>
+            <input type="radio" name="category-delete-mode" checked={deleteMode === 'delete'} onChange={() => { setDeleteMode('delete'); setDeleteError(''); }}/>
+            <span><strong>Delete category and all its products</strong><small>Permanent. Old completed and cancelled orders remain unchanged.</small></span>
+          </label>
+        </div>
+        {deleteMode === 'move' ? <>
+          <label>Move products to<select required value={deleteTarget} onChange={event => setDeleteTarget(event.target.value)}>
+            <option value="">Choose a destination category</option>{data?.filter(c => c._id !== deleteCandidate._id).map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+          </select></label>
+          {!data?.some(c => c._id !== deleteCandidate._id) && <p className="danger-text">Create another category first, then move these products.</p>}
+        </> : <>
+          <div className="category-delete-warning"><strong>These {deleteUsage.productCount} products will be permanently deleted:</strong>
+            <ul>{deleteUsage.products.map((product, index) => <li key={product.name + index}>{product.name}{product.hidden ? ' (hidden)' : ''}</li>)}</ul>
+          </div>
+          <label>Type <strong>{deleteCandidate.name}</strong> to confirm<input autoComplete="off" value={deleteTypedName} onChange={event => { setDeleteTypedName(event.target.value); setDeleteError(''); }}/></label>
+        </>}
+        {deleteError && <ErrorBox>{deleteError}</ErrorBox>}
+        <div className="actions"><button className="btn danger" disabled={deleting || (deleteMode === 'move' ? !deleteTarget : deleteTypedName !== deleteCandidate.name)} onClick={deleteMode === 'move' ? moveAndDelete : deleteProductsAndCategory}>
+            {deleting ? 'Deleting…' : deleteMode === 'move' ? 'Move products and delete' : 'Delete all products and category'}</button>
           <button className="btn secondary" disabled={deleting} onClick={() => setDeleteCandidate(null)}>Cancel</button></div>
       </section>
     </div>}</>;

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { api, message } from '../services/api';
 const Context = createContext(null);
 const USER_CACHE_KEY = 'ssp-session-user';
@@ -28,7 +28,25 @@ export function AppProvider({ children }) {
     });
   }, []);
   const [cartState, setCartState] = useState({ key: 'sgkpp-cart-guest', items: loadCart('sgkpp-cart-guest') });
+  const cartRef = useRef(cartState), cartSyncRef = useRef(false);
+  useEffect(() => { cartRef.current = cartState; }, [cartState]);
   const notify = useCallback(s => setToast(s), []);
+  const removeUnavailableCartItems = useCallback(async () => {
+    const snapshot = cartRef.current;
+    if (!snapshot.items.length || cartSyncRef.current) return;
+    cartSyncRef.current = true;
+    try {
+      const results = await Promise.all(snapshot.items.map(async item => {
+        try { await api.get('/products/' + item._id); return { id: item._id, missing: false }; }
+        catch (error) { return { id: item._id, missing: error.response?.status === 404 }; }
+      }));
+      const missing = new Set(results.filter(result => result.missing).map(result => result.id));
+      if (!missing.size) return;
+      setCartState(current => current.key === snapshot.key
+        ? { ...current, items: current.items.filter(item => !missing.has(item._id)) } : current);
+      notify(`${missing.size} unavailable product${missing.size === 1 ? ' was' : 's were'} removed from your cart.`);
+    } finally { cartSyncRef.current = false; }
+  }, [notify]);
   const refreshSettings = useCallback(async () => {
     try { setSettings((await api.get('/settings')).data); setSettingsError(''); }
     catch (e) { setSettingsError(message(e)); }
@@ -70,6 +88,20 @@ export function AppProvider({ children }) {
     const key = 'sgkpp-cart-' + (user?.id || 'guest');
     setCartState(old => old.key === key ? old : { key, items: loadCart(key) });
   }, [user?.id]);
+  useEffect(() => {
+    if (!user?.id) return;
+    const sync = () => { if (!document.hidden) void removeUnavailableCartItems(); };
+    sync();
+    const update = event => { if (event.detail === 'catalog' || event.detail === 'all') sync(); };
+    window.addEventListener('sgkpp-update', update);
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.removeEventListener('sgkpp-update', update);
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [user?.id, cartState.key, removeUnavailableCartItems]);
   useEffect(() => { try { localStorage.setItem(cartState.key, JSON.stringify(cartState.items)); } catch { /* storage unavailable */ } }, [cartState]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 4000); return () => clearTimeout(t); }, [toast]);
   const updateCart = fn => setCartState(old => ({ ...old, items: typeof fn === 'function' ? fn(old.items) : fn }));

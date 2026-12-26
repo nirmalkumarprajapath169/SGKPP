@@ -145,7 +145,7 @@ describe('wholesale API', () => {
     await request(app).get('/api/products').expect(401);
     expect(r.body.total).toBe(1);
     const blocked = await mutate(admin, 'delete', '/categories/' + category._id).expect(409);
-    expect(blocked.body.error).toContain('1 products');
+    expect(blocked.body.error).toContain('Choose whether to move or delete');
     await mutate(admin, 'patch', '/products/' + product._id, { pricePaise: 10000, stock: 100 }).expect(200);
   });
   it('deletes empty categories and moves active plus archived products before deleting used categories', async () => {
@@ -157,11 +157,47 @@ describe('wholesale API', () => {
     const live = await Product.create({ ...baseProduct, name: 'Move Live Product', category: from._id, nameKey: 'move live product' });
     const hidden = await Product.create({ ...baseProduct, name: 'Move Hidden Product', category: from._id, nameKey: 'move hidden product', archived: true, enabled: false });
     const usage = await admin.get('/api/categories/' + from._id + '/usage').expect(200);
-    expect(usage.body).toEqual({ productCount: 2, activeCount: 1, archivedCount: 1 });
+    expect(usage.body).toMatchObject({ productCount: 2, activeCount: 1, archivedCount: 1,
+      products: [{ name: 'Move Hidden Product', hidden: true }, { name: 'Move Live Product', hidden: false }] });
     await mutate(admin, 'delete', '/categories/' + from._id, { moveToCategory: to._id }).expect(200);
     expect(await Category.exists({ _id: from._id })).toBeFalsy();
     expect(await Product.countDocuments({ _id: { $in: [live._id, hidden._id] }, category: to._id })).toBe(2);
     expect((await Product.findById(hidden._id)).archived).toBe(true);
+  });
+  it('blocks deleting products in active orders, then atomically deletes them while preserving historical orders and revenue', async () => {
+    const from = (await mutate(admin, 'post', '/categories', { name: 'Delete With Products Test' }).expect(201)).body;
+    const base = { description: 'test', pricePaise: 450, moq: 1, stock: 8, unit: 'piece', enabled: true, images: [] };
+    const live = await Product.create({ ...base, name: 'Visible delete test item', category: from._id, nameKey: 'visible delete test item' });
+    const hidden = await Product.create({ ...base, name: 'Hidden delete test item', category: from._id, nameKey: 'hidden delete test item', archived: true, enabled: false });
+    await InventoryTransaction.create([{ product: live._id, delta: 8, reason: 'adjustment', actor: (await User.findOne({ role: 'admin' }))._id }]);
+    const historyCustomer = (await User.findOne({ role: 'customer' }))._id;
+    const makeHistoryOrder = (token, productId, status, paid = false) => Order.create({ token, requestKey: crypto.randomUUID(),
+      customer: historyCustomer, contact: { name: 'History Buyer', phone: '9876543210' },
+      items: [{ product: productId, name: token, unit: 'piece', pricePaise: 450, quantity: 2, subtotalPaise: 900 }],
+      totalPaise: 900, paymentMethod: 'cash', paid, paidAt: paid ? new Date() : undefined, status,
+      history: [{ status, at: new Date() }] });
+    const active = await makeHistoryOrder('ORD-DELETE-ACTIVE', live._id, 'preparing');
+    const completed = await makeHistoryOrder('ORD-DELETE-COMPLETED', live._id, 'completed', true);
+    const cancelled = await makeHistoryOrder('ORD-DELETE-CANCELLED', hidden._id, 'cancelled');
+    const blocked = await mutate(admin, 'delete', '/categories/' + from._id, { deleteProducts: true }).expect(409);
+    expect(blocked.body.error).toContain(active.token);
+    expect(blocked.body.error).toContain('preparing');
+    expect(await Category.exists({ _id: from._id })).toBeTruthy();
+    expect(await Product.countDocuments({ category: from._id })).toBe(2);
+    await Order.updateOne({ _id: active._id }, { $set: { status: 'cancelled' } });
+    const revenueBefore = (await mutate(admin, 'get', '/admin/analytics').expect(200)).body.revenuePaise;
+    const removed = await mutate(admin, 'delete', '/categories/' + from._id, { deleteProducts: true }).expect(200);
+    expect(removed.body).toMatchObject({ deletedProducts: 2, ok: true });
+    expect(await Category.exists({ _id: from._id })).toBeFalsy();
+    expect(await Product.countDocuments({ _id: { $in: [live._id, hidden._id] } })).toBe(0);
+    expect(await InventoryTransaction.countDocuments({ product: { $in: [live._id, hidden._id] } })).toBe(0);
+    await customer.get('/api/products/' + live._id).expect(404);
+    const completedStillThere = await mutate(admin, 'get', '/orders/' + completed._id).expect(200);
+    const cancelledStillThere = await mutate(admin, 'get', '/orders/' + cancelled._id).expect(200);
+    expect(completedStillThere.body.items[0]).toMatchObject({ name: completed.token, quantity: 2, subtotalPaise: 900 });
+    expect(cancelledStillThere.body.items[0]).toMatchObject({ name: cancelled.token, quantity: 2, subtotalPaise: 900 });
+    expect((await mutate(admin, 'get', '/admin/analytics').expect(200)).body.revenuePaise).toBe(revenueBefore);
+    await Order.deleteMany({ _id: { $in: [active._id, completed._id, cancelled._id] } });
   });
   it('validates MOQ, stock, price and store settings', async () => {
     await mutate(customer, 'post', '/orders', orderBody(4)).expect(409);

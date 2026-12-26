@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { Product, Category, ShopSettings, InventoryTransaction } from '../models/index.js';
+import { Product, Category, ShopSettings, InventoryTransaction, Order } from '../models/index.js';
 import { parse, fail, escapeRegex } from '../utils/errors.js';
 import { id, categorySchema, productSchema, integer } from '../utils/validation.js';
 import { transaction, stockAlert } from '../services/orders.js';
@@ -78,30 +78,42 @@ export function catalogRoutes(auth, config) {
   router.get('/categories/:id/usage', ...manage, async (req, res) => {
     const category = parse(id, req.params.id);
     if (!await Category.exists({ _id: category })) fail(404, 'Category not found.');
-    const [productCount, activeCount, archivedCount] = await Promise.all([
-      Product.countDocuments({ category }), Product.countDocuments({ category, archived: false }),
-      Product.countDocuments({ category, archived: true })
-    ]);
-    res.json({ productCount, activeCount, archivedCount });
+    const products = await Product.find({ category }).select('name archived').sort({ nameKey: 1 }).lean();
+    res.json({ productCount: products.length, activeCount: products.filter(product => !product.archived).length,
+      archivedCount: products.filter(product => product.archived).length,
+      products: products.map(({ name, archived }) => ({ name, hidden: Boolean(archived) })) });
   });
   router.delete('/categories/:id', ...manage, async (req, res) => {
     const category = parse(id, req.params.id);
-    const { moveToCategory } = parse(z.object({ moveToCategory: id.optional() }).strict(), req.body || {});
-    await transaction(async session => {
+    const { moveToCategory, deleteProducts = false } = parse(z.object({ moveToCategory: id.optional(), deleteProducts: z.boolean().optional() }).strict(), req.body || {});
+    const result = await transaction(async session => {
       const doc = await Category.findByIdAndUpdate(category, { $set: { nameKey: '__deleting__' + category } }, { session });
       if (!doc) fail(404, 'Category not found.');
-      const productCount = await Product.countDocuments({ category }).session(session);
-      if (productCount && !moveToCategory) {
-        fail(409, `This category contains ${productCount} products. Move them to another category before deleting.`);
+      const products = await Product.find({ category }).select('_id').session(session);
+      const productIds = products.map(product => product._id);
+      if (productIds.length && !moveToCategory && !deleteProducts)
+        fail(409, `This category contains ${productIds.length} products. Choose whether to move or delete them.`);
+      if (deleteProducts && moveToCategory) fail(400, 'Choose either moving or deleting the products.');
+      if (deleteProducts && productIds.length) {
+        const activeOrders = await Order.find({ 'items.product': { $in: productIds }, status: { $nin: ['completed', 'cancelled'] } })
+          .select('token status').session(session).lean();
+        if (activeOrders.length) {
+          const orders = activeOrders.map(order => `${order.token} (${order.status})`).join(', ');
+          fail(409, `Products cannot be deleted while active orders use them: ${orders}. Complete or cancel these orders first.`);
+        }
+        await InventoryTransaction.deleteMany({ product: { $in: productIds } }, { session });
+        await Product.deleteMany({ _id: { $in: productIds } }, { session });
       }
       if (moveToCategory) {
         if (moveToCategory === category) fail(400, 'Choose a different destination category.');
         await lockCategory(moveToCategory, session);
-        await Product.updateMany({ category }, { $set: { category: moveToCategory } }, { session });
+        const moved = await Product.updateMany({ category }, { $set: { category: moveToCategory } }, { session });
+        if (moved.matchedCount !== productIds.length) fail(409, 'Products changed while deleting. Reload and try again.');
       }
       await Category.deleteOne({ _id: category }, { session });
+      return { deletedProducts: deleteProducts ? productIds.length : 0, movedProducts: moveToCategory ? productIds.length : 0 };
     });
-    res.json({ ok: true });
+    res.json({ ok: true, ...result });
   });
   async function lockCategory(category, session) {
     const found = await Category.findOneAndUpdate({ _id: category }, { $set: { updatedAt: new Date() } }, { session, returnDocument: 'after' });
