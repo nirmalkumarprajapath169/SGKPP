@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import { api, message } from '../services/api';
 const Context = createContext(null);
 const USER_CACHE_KEY = 'ssp-session-user';
+export const cartLineKey = item => String(item._id) + ':' + (item.variantId || '');
 function loadCachedUser() {
   try {
     const saved = JSON.parse(localStorage.getItem(USER_CACHE_KEY) || 'null');
@@ -80,7 +81,7 @@ export function AppProvider({ children }) {
       if (old.key !== 'sgkpp-cart-guest') return { key, items: saved };
       const merged = [...saved];
       for (const item of old.items) {
-        const i = merged.findIndex(p => p._id === item._id);
+        const i = merged.findIndex(p => cartLineKey(p) === cartLineKey(item));
         if (i < 0) merged.push(item);
         else merged[i] = { ...item, quantity: Math.min(item.stock, merged[i].quantity + item.quantity) };
       }
@@ -89,13 +90,20 @@ export function AppProvider({ children }) {
     });
     setUser(nextUser);
   };
-  const add = (p, quantity = p.moq) => {
-    const existing = cartState.items.find(i => i._id === p._id);
+  const add = (p, quantity = p.moq, selectedVariant = null) => {
+    const variant = selectedVariant ? p.variants?.find(option => String(option._id) === String(selectedVariant._id || selectedVariant)) : null;
+    if (selectedVariant && !variant) { notify('That colour is no longer available. Refresh the product and try again.'); return false; }
+    if (p.variants?.length && !variant) { notify('Choose a colour before adding this product.'); return false; }
+    const line = { ...p, ...(variant ? { variantId: String(variant._id), variantName: variant.name,
+      pricePaise: variant.pricePaise, stock: variant.stock, images: variant.image
+        ? [variant.image, ...(p.images || []).filter(image => image.publicId !== variant.image.publicId)] : p.images } : {}) };
+    const key = cartLineKey(line);
+    const existing = cartState.items.find(i => cartLineKey(i) === key);
     const next = (existing?.quantity || 0) + quantity;
-    if (!p.enabled || !Number.isInteger(quantity) || quantity < 1 || next < p.moq || next > p.stock) {
+    if (!p.enabled || !Number.isInteger(quantity) || quantity < 1 || next < p.moq || next > line.stock) {
       notify('Quantity must meet the minimum and available stock.'); return false;
     }
-    updateCart(items => [...items.filter(i => i._id !== p._id), { ...p, quantity: next }]);
+    updateCart(items => [...items.filter(i => cartLineKey(i) !== key), { ...line, quantity: next }]);
     notify('Added to cart'); return true;
   };
   const signOut = async () => {

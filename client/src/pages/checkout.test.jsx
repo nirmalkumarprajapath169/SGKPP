@@ -6,9 +6,11 @@ import { Checkout } from './Cart';
 
 const mocks = vi.hoisted(() => ({
   post: vi.fn(), get: vi.fn(), updateCart: vi.fn(),
-  product: { _id: 'p1', name: 'Paper', pricePaise: 10000, moq: 5, stock: 20, enabled: true, quantity: 5 }
+  product: { _id: 'p1', name: 'Paper', variantId: 'bbbbbbbbbbbbbbbbbbbbbbbb', variantName: 'Black', pricePaise: 10000,
+    moq: 5, stock: 20, enabled: true, quantity: 5,
+    variants: [{ _id: 'bbbbbbbbbbbbbbbbbbbbbbbb', name: 'Black', pricePaise: 10000, stock: 20 }] }
 }));
-vi.mock('../context/AppContext', () => ({ useApp: () => ({
+vi.mock('../context/AppContext', () => ({ cartLineKey: item => String(item._id) + ':' + (item.variantId || ''), useApp: () => ({
   user: { name: 'Buyer', phone: '9876543210' }, settings: { open: true, minOrderPaise: 0 },
   cart: [mocks.product], updateCart: mocks.updateCart
 }) }));
@@ -40,5 +42,6 @@ describe('pickup checkout', () => {
     expect(body.pickupStart).toBe('2099-01-01T04:00:00.000Z');
     expect(body.paymentMethod).toBe('upi');
     expect(body.contact).toEqual({ name: 'Buyer', phone: '9876543210' });
+    expect(body.items).toEqual([{ product: 'p1', variantId: 'bbbbbbbbbbbbbbbbbbbbbbbb', quantity: 5 }]);
   });
 });

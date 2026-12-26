@@ -6,10 +6,17 @@ import { Home, ProductCard, ProductDetails } from '../pages/Store';
 import { money, statusName } from '../services/api';
 
 const mocks = vi.hoisted(() => ({ add: vi.fn(), cart: [], updateCart: vi.fn(), settings: null, resource: { data: null, loading: false, error: '' } }));
-vi.mock('../context/AppContext', () => ({ useApp: () => ({ add: mocks.add, cart: mocks.cart, updateCart: mocks.updateCart, settings: mocks.settings }) }));
+vi.mock('../context/AppContext', () => ({ cartLineKey: item => String(item._id) + ':' + (item.variantId || ''),
+  useApp: () => ({ add: mocks.add, cart: mocks.cart, updateCart: mocks.updateCart, settings: mocks.settings }) }));
 vi.mock('../hooks/useResource', () => ({ useResource: () => mocks.resource, useDebounce: value => value }));
 const product = { _id: 'p1', name: 'Graph Paper', category: { name: 'Stationery' }, pricePaise: 12500,
   unit: 'pack', moq: 5, stock: 7, enabled: true, images: [] };
+const colouredProduct = { _id: 'p2', name: 'Colour Paper', category: { name: 'Stationery' }, pricePaise: 200,
+  unit: 'pack', moq: 2, stock: 8, enabled: true, images: [], variants: [
+    { _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', name: 'Blue', pricePaise: 200, stock: 6, image: { publicId: 'blue', url: 'https://example.com/blue.jpg' } },
+    { _id: 'bbbbbbbbbbbbbbbbbbbbbbbb', name: 'Black', pricePaise: 300, stock: 2 },
+    { _id: 'cccccccccccccccccccccccc', name: 'Pink', pricePaise: 400, stock: 0 }
+  ] };
 
 describe('product card', () => {
   beforeEach(() => {
@@ -74,6 +81,17 @@ describe('product card', () => {
     expect(screen.getByText('Out of stock')).toBeInTheDocument();
   });
 
+  it('asks for a colour before adding a variant product and disables colours below MOQ', async () => {
+    const user = userEvent.setup();
+    render(<MemoryRouter><ProductCard product={colouredProduct}/></MemoryRouter>);
+    expect(screen.getByText(/^From/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Choose a colour for Colour Paper' }));
+    expect(screen.getByRole('dialog', { name: 'Choose a colour for Colour Paper' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Pink/ })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: /Black/ }));
+    expect(mocks.add).toHaveBeenCalledWith(colouredProduct, 2, colouredProduct.variants[1]);
+  });
+
   it('formats monetary values and statuses', () => {
     expect(money(12500)).toContain('125');
     expect(statusName('ready')).toBe('Ready for pickup');
@@ -92,6 +110,18 @@ describe('product card', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Previous product image' }));
     expect(screen.getByText('1/2')).toBeInTheDocument();
     expect(view.container.querySelector('.detail-image img')).toHaveAttribute('src', 'https://example.com/one.jpg');
+  });
+  it('changes the selected colour price, stock and product photo', async () => {
+    const variantProduct = { ...colouredProduct, description: 'Colour choices', images: [{ publicId: 'base', url: 'https://example.com/base.jpg' }] };
+    mocks.resource = { loading: false, error: '', data: variantProduct };
+    render(<MemoryRouter initialEntries={['/products/p2']}><Routes><Route path="/products/:id" element={<ProductDetails/>}/></Routes></MemoryRouter>);
+    expect(document.querySelector('.detail-price')).toHaveTextContent(money(200));
+    await userEvent.setup().click(screen.getByRole('button', { name: /Black/ }));
+    expect(document.querySelector('.detail-price')).toHaveTextContent(money(300));
+    expect(screen.getByText('Available stock').parentElement).toHaveTextContent('2 pack');
+    expect(screen.getByRole('button', { name: /Pink/ })).toBeDisabled();
+    await userEvent.setup().click(screen.getByRole('button', { name: /Blue/ }));
+    expect(document.querySelector('.detail-image img')).toHaveAttribute('src', 'https://example.com/blue.jpg');
   });
 });
 

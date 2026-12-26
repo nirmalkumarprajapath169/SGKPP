@@ -192,6 +192,37 @@ describe('wholesale API', () => {
     expect((await Product.findById(product._id)).stock).toBe(100);
     expect(await InventoryTransaction.countDocuments({ order: order._id, reason: 'cancellation' })).toBe(1);
   });
+  it('prices and reserves each colour independently, snapshots the colour, and restores it on cancellation', async () => {
+    const coloured = (await mutate(admin, 'post', '/products', { name: 'Colour Test', description: 'Variant stock test',
+      category: category._id, pricePaise: 999, moq: 2, stock: 1, unit: 'piece', enabled: true, featured: false, images: [],
+      variants: [{ name: 'Blue', pricePaise: 200, stock: 6 }, { name: 'Black', pricePaise: 300, stock: 10 }] }).expect(201)).body;
+    expect(coloured.pricePaise).toBe(200);
+    expect(coloured.stock).toBe(16);
+    const [blue, black] = coloured.variants;
+    const analytics = (await admin.get('/api/admin/analytics').expect(200)).body;
+    expect(analytics.low).toContainEqual(expect.objectContaining({ _id: coloured._id, variantId: blue._id, variantName: 'Blue', stock: 6 }));
+    const body = { requestKey: crypto.randomUUID(), expectedTotalPaise: 1000,
+      contact: { name: 'Buyer', phone: '9876543210' }, pickupStart, paymentMethod: 'cash',
+      items: [{ product: coloured._id, variantId: blue._id, quantity: 2 }, { product: coloured._id, variantId: black._id, quantity: 2 }] };
+    const placed = await mutate(customer, 'post', '/orders', body).expect(201);
+    expect(placed.body.items.map(item => [item.variantName, item.pricePaise])).toEqual([['Blue', 200], ['Black', 300]]);
+    let stored = await Product.findById(coloured._id);
+    expect(stored.stock).toBe(12);
+    expect(stored.variants.id(blue._id).stock).toBe(4);
+    expect(stored.variants.id(black._id).stock).toBe(8);
+    await mutate(customer, 'post', '/orders', { ...body, requestKey: crypto.randomUUID(), expectedTotalPaise: 999 }).expect(409);
+    expect((await Product.findById(coloured._id)).stock).toBe(12);
+    const edit = { name: coloured.name, description: coloured.description, category: coloured.category, pricePaise: 200,
+      moq: 2, stock: 8, unit: 'piece', enabled: true, featured: false, images: [],
+      variants: [{ _id: black._id, name: 'Black', pricePaise: 300, stock: 8 }] };
+    await mutate(admin, 'put', '/products/' + coloured._id, edit).expect(409);
+    await mutate(customer, 'post', '/orders/' + placed.body._id + '/cancel').expect(200);
+    stored = await Product.findById(coloured._id);
+    expect(stored.stock).toBe(16);
+    expect(stored.variants.id(blue._id).stock).toBe(6);
+    expect(stored.variants.id(black._id).stock).toBe(10);
+    expect(await InventoryTransaction.countDocuments({ order: placed.body._id, reason: 'cancellation', variantName: { $in: ['Blue', 'Black'] } })).toBe(2);
+  });
   it('prevents overselling under concurrent orders and issues unique tokens', async () => {
     await mutate(admin, 'patch', '/products/' + product._id, { stock: 10 }).expect(200);
     const results = await Promise.all(Array.from({ length: 4 }, () => mutate(customer, 'post', '/orders', orderBody())));

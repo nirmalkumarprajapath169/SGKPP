@@ -21,6 +21,12 @@ const categorySchema = new Schema({
   nameKey: { type: String, required: true, unique: true },
   description: { type: String, maxlength: 500, default: '' }, image: media
 }, opts);
+const productVariantSchema = new Schema({
+  name: { type: String, required: true, trim: true, maxlength: 50 },
+  pricePaise: { type: Number, required: true, min: 1 },
+  stock: { type: Number, required: true, min: 0 },
+  image: media
+});
 const productSchema = new Schema({
   name: { type: String, required: true, maxlength: 150 },
   nameKey: { type: String, required: true, index: true },
@@ -34,13 +40,14 @@ const productSchema = new Schema({
   enabled: { type: Boolean, default: true },
   featured: { type: Boolean, default: false },
   archived: { type: Boolean, default: false, index: true },
-  images: { type: [media], validate: v => v.length <= 5 }
+  images: { type: [media], validate: v => v.length <= 5 },
+  variants: { type: [productVariantSchema], default: [], validate: v => v.length <= 30 }
 }, opts);
 productSchema.index({ enabled: 1, createdAt: -1 });
 const statuses = ['pending', 'accepted', 'preparing', 'ready', 'completed', 'cancelled'];
 export { statuses };
 const itemSchema = new Schema({
-  product: ref('Product'), name: String, unit: String,
+  product: ref('Product'), variantId: Schema.Types.ObjectId, variantName: String, name: String, unit: String,
   pricePaise: Number, quantity: Number, subtotalPaise: Number
 }, { _id: false });
 const orderSchema = new Schema({
@@ -88,7 +95,7 @@ const notificationSchema = new Schema({
 notificationSchema.index({ user: 1, createdAt: -1 });
 const counterSchema = new Schema({ _id: String, seq: { type: Number, default: 0 } });
 const inventorySchema = new Schema({
-  product: { ...ref('Product'), index: true }, delta: Number,
+  product: { ...ref('Product'), index: true }, variantId: Schema.Types.ObjectId, variantName: String, delta: Number,
   reason: { type: String, enum: ['order', 'cancellation', 'adjustment'] },
   order: ref('Order', false), actor: ref('User', false)
 }, opts);

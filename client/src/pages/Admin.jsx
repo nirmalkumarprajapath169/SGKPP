@@ -49,7 +49,7 @@ export function Dashboard() {
     <section className="panel mt"><h2>Inventory alerts</h2>
       {!d.low.length && !d.out.length ? <p className="muted">No low-stock or out-of-stock products.</p> :
         [...d.out.map(p => [p, 'Out of stock']), ...d.low.map(p => [p, 'Low stock'])].map(([p, s]) =>
-          <div className="summary-row" key={p._id}><Link to={'/admin/products/' + p._id + '/edit'}>{p.name}</Link><Badge tone={s === 'Low stock' ? 'amber' : 'red'}>{s} · {p.stock}</Badge></div>)}
+          <div className="summary-row" key={p._id + ':' + (p.variantId || '')}><Link to={'/admin/products/' + p._id + '/edit'}>{p.name}</Link><Badge tone={s === 'Low stock' ? 'amber' : 'red'}>{s} · {p.stock}</Badge></div>)}
       {d.pending > 0 && <p><Link className="subtle-link" to="/admin/orders?status=pending">{d.pending} pending orders need attention →</Link></p>}
     </section></>;
 }
@@ -139,11 +139,11 @@ function ProductRow({ p, onChange }) {
     catch (e) { setError(message(e)); }
   }
   return <tr><td data-label="Product"><strong>{p.name}</strong><small>{p.category?.name || 'Category'}</small><ErrorBox>{error}</ErrorBox></td>
-    <td data-label="Price (₹)"><input aria-label={'Price for ' + p.name} className="table-input" type="number" min=".01" step=".01" value={price} onChange={e => { setDirty(true); setPrice(e.target.value); }}/></td>
-    <td data-label="Stock"><input aria-label={'Stock for ' + p.name} className="table-input" type="number" min="0" step="1" value={stock} onChange={e => { setDirty(true); setStock(e.target.value); }}/></td>
+    <td data-label="Price (₹)">{p.variants?.length ? <div className="variant-table-list">{p.variants.map(variant => <small key={variant._id}>{variant.name}: {money(variant.pricePaise)}</small>)}</div> : <input aria-label={'Price for ' + p.name} className="table-input" type="number" min=".01" step=".01" value={price} onChange={e => { setDirty(true); setPrice(e.target.value); }}/>}</td>
+    <td data-label="Stock">{p.variants?.length ? <div className="variant-table-list">{p.variants.map(variant => <small key={variant._id}>{variant.name}: {variant.stock} {p.unit}</small>)}</div> : <input aria-label={'Stock for ' + p.name} className="table-input" type="number" min="0" step="1" value={stock} onChange={e => { setDirty(true); setStock(e.target.value); }}/>}</td>
     <td data-label="Availability"><label className="radio"><input type="checkbox" checked={enabled} onChange={e => { setDirty(true); setEnabled(e.target.checked); }}/> Enabled</label>
       {p.stock === 0 && <Badge tone="red">Out of stock</Badge>}</td>
-    <td data-label="Actions"><div className="actions"><button className="text-button" onClick={save}>Save</button>
+    <td data-label="Actions"><div className="actions">{!p.variants?.length && <button className="text-button" onClick={save}>Save</button>}
       {dirty && <button className="text-button" onClick={() => { setDirty(false); setError(''); }}>Reset</button>}
       <Link className="text-button" to={'/admin/products/' + p._id + '/edit'}>Edit</Link><button className="text-button danger-text" onClick={remove}>Remove</button></div></td></tr>;
 }
@@ -168,22 +168,42 @@ export function ProductsAdmin() {
 export function ProductForm() {
   const { id } = useParams(), navigate = useNavigate(), { notify } = useApp();
   const cats = useResource('/categories'), existing = useResource(id ? '/manage/products/' + id : null);
-  const blank = { name: '', description: '', category: '', price: '', moq: 1, stock: 0, unit: 'piece', enabled: true, featured: false, images: [] };
+  const blank = { name: '', description: '', category: '', price: '', moq: 1, stock: 0, unit: 'piece', enabled: true, featured: false, images: [], variants: [] };
   const [draft, setDraft] = useState(blank), [loadedId, setLoadedId] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   if (id && existing.data?._id === id && loadedId !== id) {
-    setLoadedId(id); setDraft({ ...existing.data, category: String(existing.data.category), price: existing.data.pricePaise / 100 });
+    setLoadedId(id); setDraft({ ...existing.data, category: String(existing.data.category), price: existing.data.pricePaise / 100,
+      variants: (existing.data.variants || []).map(variant => ({ ...variant, price: variant.pricePaise / 100 })) });
   }
   const field = (k, value) => setDraft(d => ({ ...d, [k]: value }));
   async function save(e, next = false) {
     e.preventDefault(); if (uploading) return; setBusy(true); setError('');
     const { name, description, category, price, moq, stock, unit, enabled, featured, images } = draft;
-    const payload = { name, description, category, pricePaise: Math.round(Number(price) * 100), moq: Number(moq), stock: Number(stock), unit, enabled, featured, images: images.map(({ url, publicId }) => ({ url, publicId })) };
+    const variants = (draft.variants || []).map(variant => ({ ...(variant._id ? { _id: variant._id } : {}), name: variant.name,
+      pricePaise: Math.round(Number(variant.price) * 100), stock: Number(variant.stock), image: variant.image || null }));
+    const payload = { name, description, category, pricePaise: variants.length ? Math.min(...variants.map(variant => variant.pricePaise)) : Math.round(Number(price) * 100),
+      moq: Number(moq), stock: variants.length ? variants.reduce((sum, variant) => sum + variant.stock, 0) : Number(stock),
+      unit, enabled, featured, images: images.map(({ url, publicId }) => ({ url, publicId })), variants };
     try {
       if (id) await api.put('/products/' + id, payload, { headers: { 'If-Match': existing.data.updatedAt } }); else await api.post('/products', payload);
       notify('Product saved');
       if (next && !id) setDraft({ ...blank, category }); else navigate('/admin/products');
     } catch (err) { setError(message(err)); } finally { setBusy(false); }
+  }
+  function updateVariant(index, values) {
+    setDraft(current => ({ ...current, variants: current.variants.map((variant, i) => i === index ? { ...variant, ...values } : variant) }));
+  }
+  function removeVariant(index) {
+    setDraft(current => {
+      const removed = current.variants[index];
+      const variants = current.variants.filter((_, i) => i !== index);
+      return { ...current, variants, ...(variants.length ? {} : { price: removed.price, stock: Number(removed.stock) }) };
+    });
+  }
+  function addVariant() {
+    setDraft(current => ({ ...current, variants: [...current.variants, {
+      name: '', price: current.variants.at(-1)?.price || current.price || '', stock: current.variants.length ? 0 : Number(current.stock || 0), image: null
+    }] }));
   }
   if (id && existing.loading) return <Loading/>;
   if (id && existing.error) return <ErrorBox>{existing.error}</ErrorBox>;
@@ -194,9 +214,20 @@ export function ProductForm() {
         <label>Category<select required value={draft.category} onChange={e => field('category', e.target.value)}><option value="">Select category</option>
           {cats.data?.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select></label></div>
       <label>Description<textarea required maxLength={3000} value={draft.description} onChange={e => field('description', e.target.value)}/></label>
-      <div className="form-grid">{[['price','Price (₹)', '.01'],['moq','Minimum order quantity','1'],['stock','Stock quantity','1']].map(([k,l,step]) =>
+      <div className="form-grid">{[...(!draft.variants.length ? [['price','Price (₹)', '.01']] : []), ['moq','Minimum order quantity','1'], ...(!draft.variants.length ? [['stock','Stock quantity','1']] : [])].map(([k,l,step]) =>
         <label key={k}>{l}<input required type="number" min={k === 'stock' ? 0 : step} step={step} value={draft[k]} onChange={e => field(k, e.target.value)}/></label>)}
         <label>Unit<input required value={draft.unit} maxLength={30} onChange={e => field('unit', e.target.value)}/></label></div>
+      <section className="variant-editor"><div className="section-heading"><div><h2>Colour options</h2><p className="muted">Set a separate price, stock and optional photo for each colour.</p></div>
+        <button type="button" className="btn secondary" onClick={addVariant}>Add colour</button></div>
+        {!!draft.variants.length && <div className="variant-editor-list">{draft.variants.map((variant, index) => <div className="variant-editor-card" key={variant._id || 'new-' + index}>
+          <div className="section-heading"><h3>Colour {index + 1}</h3><button type="button" className="text-button danger-text" onClick={() => removeVariant(index)}>Remove colour</button></div>
+          <div className="form-grid"><label>Colour name<input required maxLength={50} value={variant.name} onChange={event => updateVariant(index, { name: event.target.value })}/></label>
+            <label>Price (₹)<input required type="number" min=".01" step=".01" value={variant.price} onChange={event => updateVariant(index, { price: event.target.value })}/></label>
+            <label>Stock<input required type="number" min="0" step="1" value={variant.stock} onChange={event => updateVariant(index, { stock: event.target.value })}/></label></div>
+          <label>Colour photo (optional)</label><ImagePicker max={1} value={variant.image ? [variant.image] : []} onBusyChange={setUploading}
+            onChange={photos => updateVariant(index, { image: photos[0] || null })}/>
+        </div>)}</div>}
+      </section>
       <div className="actions"><label className="radio"><input type="checkbox" checked={draft.enabled} onChange={e => field('enabled', e.target.checked)}/> Enabled</label>
         <label className="radio"><input type="checkbox" checked={draft.featured} onChange={e => field('featured', e.target.checked)}/> Featured on homepage</label></div>
       <label>Product images</label><ImagePicker max={5} value={draft.images} onBusyChange={setUploading} onChange={v => field('images', v)}/>
@@ -275,7 +306,7 @@ export function CustomerAdminDetail() {
       <button className="btn primary" disabled={resetBusy}>{resetBusy ? 'Please wait…' : 'Set temporary password'}</button>
     </form>
     <section className="panel"><h2>Order history · {u.orderCount}</h2>{!u.orders.length ? <Empty title="No orders"/> : u.orders.map(o =>
-      <div key={o._id} className="summary-row"><Link to={'/admin/orders/' + o._id}>{o.token}</Link><StatusBadge status={o.status}/><b>{money(o.totalPaise)}</b></div>)}
+      <div key={o._id} className="summary-row"><span><Link to={'/admin/orders/' + o._id}>{o.token}</Link>{o.items?.some(item => item.variantName) && <small>{o.items.filter(item => item.variantName).map(item => item.name + ': ' + item.variantName).join(' · ')}</small>}</span><StatusBadge status={o.status}/><b>{money(o.totalPaise)}</b></div>)}
       <Pager page={page} pages={u.pages} setPage={setPage}/></section></>;
 }
 export function SettingsAdmin() {
