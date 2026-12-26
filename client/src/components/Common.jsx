@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, Camera, Check, ImagePlus, LoaderCircle, Package, X } from 'lucide-react';
+import { AlertCircle, Camera, Check, ImagePlus, LoaderCircle, Package, Search, X } from 'lucide-react';
 import { upload, money } from '../services/api';
 import { validatePhoto } from '../services/image';
 export function ErrorBox({ children }) {
@@ -66,3 +66,13 @@ export function ImagePicker({ value = [], onChange, onBusyChange, max = 1 }) {
 }
 export function Notice({ children }) { return <div className="alert success" role="status"><Check size={18}/>{children}</div>; }
 export function Total({ value }) { return <strong>{money(value)}</strong>; }
+export const filterCategories = (categories = [], query = '') => {
+  const normalized = query.trim().toLocaleLowerCase();
+  return normalized ? categories.filter(category => category.name.toLocaleLowerCase().includes(normalized)) : categories;
+};
+export function CategorySearch({ value, onChange }) {
+  return <div className="search-field category-search"><Search size={18}/>
+    <input aria-label="Search categories" placeholder="Search categories..." value={value} onChange={event => onChange(event.target.value)}/>
+    {value && <button type="button" aria-label="Clear category search" onClick={() => onChange('')}><X size={18}/></button>}
+  </div>;
+}

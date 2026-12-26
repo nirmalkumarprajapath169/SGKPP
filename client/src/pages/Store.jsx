@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Box, Boxes, ChevronRight, Layers3, Package, Search, ShoppingCart, Sparkles, Store as StoreIcon, Tags } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { Badge, Empty, ErrorBox, Loading, ProductImage, Quantity } from '../components/Common';
+import { Badge, CategorySearch, Empty, ErrorBox, filterCategories, Loading, ProductImage, Quantity } from '../components/Common';
 import { useDebounce, useResource } from '../hooks/useResource';
 import { money } from '../services/api';
 
@@ -63,7 +63,9 @@ export function ProductCard({ product: p }) {
 function ProductGrid({ items }) { return <div className="product-grid">{items.map(p => <ProductCard key={p._id} product={p}/>)}</div>; }
 export function Home() {
   const { settings, settingsError } = useApp();
+  const [categorySearch, setCategorySearch] = useState('');
   const categories = useResource('/categories'), recent = useResource('/products', { limit: 8 }), featured = useResource('/products', { featured: true, limit: 4 });
+  const matchingCategories = filterCategories(categories.data || [], categorySearch);
   return <>
     <section className={'hero ' + (settings?.banner?.url ? 'has-banner' : '')} style={settings?.banner?.url ? { backgroundImage: 'linear-gradient(90deg,rgba(10,9,25,.88),rgba(10,9,25,.3)),url("' + settings.banner.url + '")' } : {}}>
       <div className="hero-copy"><span className="eyebrow hero-eyebrow">SHREE SUNDHA PLAST</span>
@@ -75,9 +77,12 @@ export function Home() {
     <ErrorBox>{settingsError}</ErrorBox>
     <section className="section"><div className="section-heading"><div><span className="eyebrow">Explore the shop</span><h2>Browse categories</h2></div>
       <Link className="subtle-link" to="/catalog">All products <ArrowRight size={16}/></Link></div>
+      <CategorySearch value={categorySearch} onChange={setCategorySearch}/>
       {categories.loading ? <Loading/> : categories.error ? <ErrorBox>{categories.error}</ErrorBox> : categories.data?.length
-        ? <div className="category-grid">{categories.data.map((c, i) => <CategoryTile key={c._id} category={c} index={i}/>)}</div>
-        : <Empty title="Categories are coming soon">Shop categories will appear here when they are added.</Empty>}
+        ? matchingCategories.length ? <div className="category-grid">{matchingCategories.map((c, i) => <CategoryTile key={c._id} category={c} index={i}/>)}</div>
+          : <Empty title="No categories found">Try a different category name.</Empty>
+        : categorySearch.trim() ? <Empty title="No categories found">Try a different category name.</Empty>
+          : <Empty title="Categories are coming soon">Shop categories will appear here when they are added.</Empty>}
     </section>
     {featured.data?.items?.length > 0 && <section className="section"><div className="section-heading"><div><span className="eyebrow">Shop selections</span><h2>Featured products</h2></div></div><ProductGrid items={featured.data.items}/></section>}
     <section className="section" id="new-arrivals"><div className="section-heading"><div><span className="eyebrow">Recently added</span><h2>New arrivals</h2></div>
@@ -92,9 +97,11 @@ export function Home() {
 export function Catalog() {
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState(params.get('search') || '');
+  const [categorySearch, setCategorySearch] = useState('');
   const debounced = useDebounce(search);
   const category = params.get('category') || '', sort = params.get('sort') || 'newest', page = Number(params.get('page') || 1);
   const categories = useResource('/categories');
+  const matchingCategories = filterCategories(categories.data || [], categorySearch);
   const products = useResource('/products', { search: debounced, category: category || undefined, sort, page });
   const update = (key, value) => { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key);
     if (key !== 'page') next.delete('page'); setParams(next); };
@@ -105,6 +112,10 @@ export function Catalog() {
         {categories.data?.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}</select>
       <select aria-label="Sort products" value={sort} onChange={e => update('sort', e.target.value)}><option value="newest">Newest first</option><option value="name">Name A–Z</option><option value="price-asc">Price low to high</option><option value="price-desc">Price high to low</option></select>
     </div>
+    <CategorySearch value={categorySearch} onChange={setCategorySearch}/>
+    {categorySearch.trim() && !categories.loading && !categories.error && (matchingCategories.length
+      ? <div className="category-search-results">{matchingCategories.map((c, i) => <CategoryTile key={c._id} category={c} index={i}/>)}</div>
+      : <Empty title="No categories found">Try a different category name.</Empty>)}
     {categories.error && <ErrorBox>{categories.error}</ErrorBox>}
     {products.loading ? <Loading/> : products.error ? <ErrorBox>{products.error}</ErrorBox> : products.data?.items?.length
       ? <><p className="muted">{products.data.total} products</p><ProductGrid items={products.data.items}/>

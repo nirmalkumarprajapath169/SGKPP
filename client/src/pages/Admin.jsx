@@ -5,7 +5,7 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { useApp } from '../context/AppContext';
 import { useDebounce, useResource } from '../hooks/useResource';
 import { api, dateTime, message, money, statusName, pickupDateLabel, pickupTimeLabel } from '../services/api';
-import { Badge, Empty, ErrorBox, ImagePicker, Loading, Notice, StatusBadge } from '../components/Common';
+import { Badge, CategorySearch, Empty, ErrorBox, filterCategories, ImagePicker, Loading, Notice, StatusBadge } from '../components/Common';
 
 function Heading({ title, description, children }) {
   return <div className="admin-heading"><div><span className="eyebrow">Shop workspace</span><h1>{title}</h1><p>{description}</p></div>{children}</div>;
@@ -60,6 +60,8 @@ export function CategoriesAdmin() {
   const [uploading, setUploading] = useState(false);
   const [deleteCandidate, setDeleteCandidate] = useState(null), [deleteUsage, setDeleteUsage] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(''), [deleting, setDeleting] = useState(false);
+  const [categorySearch, setCategorySearch] = useState('');
+  const matchingCategories = filterCategories(data || [], categorySearch);
   async function save(e) {
     e.preventDefault(); if (uploading) return; setErr(''); setFeedback('');
     try { if (editing) await api.put('/categories/' + editing, form); else await api.post('/categories', form);
@@ -100,8 +102,8 @@ export function CategoriesAdmin() {
       <label>Description<textarea maxLength={500} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })}/></label>
       <label>Category image</label><ImagePicker value={form.image ? [form.image] : []} onBusyChange={setUploading} onChange={v => setForm(f => ({ ...f, image: v[0] || null }))}/>
       <div className="actions"><button className="btn primary" disabled={uploading}>Save category</button>{editing && <button type="button" className="btn secondary" disabled={uploading} onClick={() => { setEditing(''); setForm(blank); }}>Cancel</button>}</div>
-    </form><section className="panel"><h2>All categories</h2>{loading ? <Loading/> : !data?.length ? <Empty title="No categories yet"/> :
-      data.map(c => <div className="summary-row" key={c._id}><b>{c.name}</b><div className="actions">
+    </form><section className="panel"><h2>All categories</h2><CategorySearch value={categorySearch} onChange={setCategorySearch}/>{loading ? <Loading/> : !data?.length ? categorySearch.trim() ? <Empty title="No categories found">Try a different category name.</Empty> : <Empty title="No categories yet"/> : !matchingCategories.length ? <Empty title="No categories found">Try a different category name.</Empty> :
+      matchingCategories.map(c => <div className="summary-row" key={c._id}><b>{c.name}</b><div className="actions">
         <button className="text-button" disabled={uploading} onClick={() => { setEditing(c._id); setForm({ name: c.name, description: c.description || '', image: c.image || null }); }}>Edit</button>
         <button className="text-button danger-text" disabled={deleting} onClick={() => remove(c)}>Delete</button></div></div>)}</section></div>
     {deleteCandidate && deleteUsage && <div className="category-delete-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !deleting) setDeleteCandidate(null); }}>

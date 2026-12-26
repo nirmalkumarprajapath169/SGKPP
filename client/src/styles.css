@@ -485,6 +485,22 @@ html[data-theme="day"] .category-delete-dialog{background:rgba(248,253,255,.98);
 html[data-theme="day"] .category-delete-dialog h2,html[data-theme="day"] .category-delete-dialog label{color:#173556}
 html[data-theme="day"] .category-delete-dialog p{color:#375b77}
 html[data-theme="day"] .category-delete-dialog select{background:#fff;color:#173556;border-color:#9ccbe5}
+.category-search{width:min(100%,520px);min-width:0;flex:none;margin:4px 0 14px}
+.category-search input{flex:1;min-width:0;width:100%;min-height:unset;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:inherit!important}
+.category-search input:focus{outline:0!important}
+.category-search input::placeholder{color:var(--day-placeholder,#6b7280);opacity:1}
+.category-search button{width:32px;height:32px;display:grid;place-items:center;flex:0 0 32px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit}
+.category-search button:hover{background:rgba(100,116,139,.14)}
+.category-search-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:4px 0 16px}
+.cosmic-shop .category-search,.cosmic-admin .category-search{background:rgba(240,233,255,.1);border-color:rgba(223,208,255,.24);color:#fbf9ff}
+.cosmic-shop .category-search input,.cosmic-admin .category-search input{color:#fbf9ff!important}
+.cosmic-shop .category-search input::placeholder,.cosmic-admin .category-search input::placeholder{color:#c4b9d6}
+html[data-theme="day"] .cosmic-shop .category-search,html[data-theme="day"] .cosmic-admin .category-search{background:rgba(255,255,255,.78);border-color:rgba(96,166,210,.55);color:#173556}
+html[data-theme="day"] .cosmic-shop .category-search input,html[data-theme="day"] .cosmic-admin .category-search input{color:#111827!important}
+html[data-theme="day"] .cosmic-shop .category-search input::placeholder,html[data-theme="day"] .cosmic-admin .category-search input::placeholder{color:#4b5563}
+html[data-theme="day"] .cosmic-shop .category-search button,html[data-theme="day"] .cosmic-admin .category-search button{color:#173556}
+@media(max-width:1000px){.category-search-results{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.category-search{width:100%;max-width:none}.category-search-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 html[data-theme="day"] .cosmic-shop .panel h2,html[data-theme="day"] .cosmic-shop .detail-copy h1,html[data-theme="day"] .cosmic-admin .panel h2{color:#173556}
 html[data-theme="day"] .cosmic-shop .detail-copy p,html[data-theme="day"] .cosmic-shop .detail-copy .muted,html[data-theme="day"] .cosmic-shop .detail-facts span{color:#375b77}
 html[data-theme="day"] .cosmic-shop .detail-facts{border-color:rgba(60,125,165,.2)}html[data-theme="day"] .cosmic-shop .detail-facts b{color:#173556}
