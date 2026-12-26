@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowRight, Box, Boxes, ChevronRight, Layers3, Package, Search, ShoppingCart, Sparkles, Store as StoreIcon, Tags } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Box, Boxes, ChevronRight, Layers3, Package, Search, ShoppingCart, Sparkles, Store as StoreIcon, Tags } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Badge, Empty, ErrorBox, Loading, ProductImage, Quantity } from '../components/Common';
 import { useDebounce, useResource } from '../hooks/useResource';
@@ -116,13 +116,28 @@ export function Catalog() {
 export function ProductDetails() {
   const { id } = useParams(), { data: p, loading, error } = useResource('/products/' + id);
   const [qty, setQty] = useState(null), [image, setImage] = useState(0);
+  const touchStart = useRef(null);
   const { add } = useApp();
   if (loading) return <Loading/>;
   if (error || !p) return <ErrorBox>{error || 'Product not found.'}</ErrorBox>;
   const available = p.enabled && p.stock >= p.moq;
+  const imageCount = Math.max(1, p.images?.length || 0), selectedImage = Math.min(image, imageCount - 1);
+  const selectRelativeImage = delta => setImage(current => (Math.min(current, imageCount - 1) + delta + imageCount) % imageCount);
   return <><div className="breadcrumb"><Link to="/catalog">Catalog</Link><ChevronRight size={14}/>{p.name}</div>
-    <div className="detail-grid"><div><div className="detail-image">{p.images?.[image]?.url ? <img src={p.images[image].url} alt={p.name}/> : <ProductImage product={p}/>}</div>
-      <div className="gallery">{p.images?.map((im, i) => <button className={i === image ? 'selected' : ''} key={im.publicId} onClick={() => setImage(i)} aria-label={'View image ' + (i + 1)}><img src={im.url} alt=""/></button>)}</div></div>
+    <div className="detail-grid"><div><div className="detail-image"
+      onTouchStart={event => { const touch = event.touches[0]; touchStart.current = { x: touch.clientX, y: touch.clientY }; }}
+      onTouchEnd={event => {
+        if (!touchStart.current || imageCount < 2) return;
+        const touch = event.changedTouches[0], dx = touch.clientX - touchStart.current.x, dy = touch.clientY - touchStart.current.y;
+        touchStart.current = null;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) selectRelativeImage(dx < 0 ? 1 : -1);
+      }}>
+      {p.images?.[selectedImage]?.url ? <img src={p.images[selectedImage].url} alt={p.name}/> : <ProductImage product={p}/>}
+      {imageCount > 1 && <><button className="gallery-arrow previous" type="button" aria-label="Previous product image" onClick={() => selectRelativeImage(-1)}><ArrowLeft size={21}/></button>
+        <button className="gallery-arrow next" type="button" aria-label="Next product image" onClick={() => selectRelativeImage(1)}><ArrowRight size={21}/></button></>}
+      <span className="gallery-count" aria-live="polite">{selectedImage + 1}/{imageCount}</span>
+    </div>
+      <div className="gallery">{p.images?.map((im, i) => <button className={i === selectedImage ? 'selected' : ''} key={im.publicId} onClick={() => setImage(i)} aria-label={'View image ' + (i + 1)} aria-current={i === selectedImage ? 'true' : undefined}><img src={im.url} alt=""/></button>)}</div></div>
       <div className="detail-copy"><span className="eyebrow">{p.category?.name}</span><h1>{p.name}</h1>
         <Badge tone={available ? 'green' : 'red'}>{available ? 'In stock' : 'Unavailable'}</Badge>
         <div className="detail-price">{money(p.pricePaise)} <small>/ {p.unit}</small></div><p>{p.description}</p>

@@ -75,12 +75,30 @@ export function catalogRoutes(auth, config) {
     if (!doc) fail(404, 'Category not found.');
     res.json(doc);
   });
+  router.get('/categories/:id/usage', ...manage, async (req, res) => {
+    const category = parse(id, req.params.id);
+    if (!await Category.exists({ _id: category })) fail(404, 'Category not found.');
+    const [productCount, activeCount, archivedCount] = await Promise.all([
+      Product.countDocuments({ category }), Product.countDocuments({ category, archived: false }),
+      Product.countDocuments({ category, archived: true })
+    ]);
+    res.json({ productCount, activeCount, archivedCount });
+  });
   router.delete('/categories/:id', ...manage, async (req, res) => {
     const category = parse(id, req.params.id);
+    const { moveToCategory } = parse(z.object({ moveToCategory: id.optional() }).strict(), req.body || {});
     await transaction(async session => {
       const doc = await Category.findByIdAndUpdate(category, { $set: { nameKey: '__deleting__' + category } }, { session });
       if (!doc) fail(404, 'Category not found.');
-      if (await Product.exists({ category }).session(session)) fail(409, 'Move or remove products in this category first.');
+      const productCount = await Product.countDocuments({ category }).session(session);
+      if (productCount && !moveToCategory) {
+        fail(409, `This category contains ${productCount} products. Move them to another category before deleting.`);
+      }
+      if (moveToCategory) {
+        if (moveToCategory === category) fail(400, 'Choose a different destination category.');
+        await lockCategory(moveToCategory, session);
+        await Product.updateMany({ category }, { $set: { category: moveToCategory } }, { session });
+      }
       await Category.deleteOne({ _id: category }, { session });
     });
     res.json({ ok: true });

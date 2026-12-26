@@ -144,8 +144,24 @@ describe('wholesale API', () => {
     const r = await customer.get('/api/products').query({ search: 'PH P', category: category._id }).expect(200);
     await request(app).get('/api/products').expect(401);
     expect(r.body.total).toBe(1);
-    await mutate(admin, 'delete', '/categories/' + category._id).expect(409);
+    const blocked = await mutate(admin, 'delete', '/categories/' + category._id).expect(409);
+    expect(blocked.body.error).toContain('1 products');
     await mutate(admin, 'patch', '/products/' + product._id, { pricePaise: 10000, stock: 100 }).expect(200);
+  });
+  it('deletes empty categories and moves active plus archived products before deleting used categories', async () => {
+    const empty = (await mutate(admin, 'post', '/categories', { name: 'Empty Test Category' }).expect(201)).body;
+    await mutate(admin, 'delete', '/categories/' + empty._id).expect(200);
+    const from = (await mutate(admin, 'post', '/categories', { name: 'Move From Category' }).expect(201)).body;
+    const to = (await mutate(admin, 'post', '/categories', { name: 'Move To Category' }).expect(201)).body;
+    const baseProduct = { description: 'test', pricePaise: 200, moq: 1, stock: 2, unit: 'piece', enabled: true, images: [] };
+    const live = await Product.create({ ...baseProduct, name: 'Move Live Product', category: from._id, nameKey: 'move live product' });
+    const hidden = await Product.create({ ...baseProduct, name: 'Move Hidden Product', category: from._id, nameKey: 'move hidden product', archived: true, enabled: false });
+    const usage = await admin.get('/api/categories/' + from._id + '/usage').expect(200);
+    expect(usage.body).toEqual({ productCount: 2, activeCount: 1, archivedCount: 1 });
+    await mutate(admin, 'delete', '/categories/' + from._id, { moveToCategory: to._id }).expect(200);
+    expect(await Category.exists({ _id: from._id })).toBeFalsy();
+    expect(await Product.countDocuments({ _id: { $in: [live._id, hidden._id] }, category: to._id })).toBe(2);
+    expect((await Product.findById(hidden._id)).archived).toBe(true);
   });
   it('validates MOQ, stock, price and store settings', async () => {
     await mutate(customer, 'post', '/orders', orderBody(4)).expect(409);

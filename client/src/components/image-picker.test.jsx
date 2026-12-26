@@ -16,7 +16,7 @@ describe('admin image picker', () => {
       .mockRejectedValueOnce(new Error('Image storage is temporarily unavailable.'))
       .mockResolvedValueOnce({ publicId: 'three', url: 'https://example.com/three' });
     const { container } = render(<ImagePicker max={5} onChange={onChange}/>);
-    const input = container.querySelector('input[type=file]');
+    const input = container.querySelectorAll('input[type=file]')[1];
     await userEvent.setup().upload(input, [photo('phone1.jpg', 8 * 1024 * 1024), photo('phone2.jpg', 7 * 1024 * 1024), photo('phone3.jpg', 6 * 1024 * 1024)]);
     await waitFor(() => expect(onChange).toHaveBeenCalledWith([
       { publicId: 'one', url: 'https://example.com/one' }, { publicId: 'three', url: 'https://example.com/three' }
@@ -26,8 +26,19 @@ describe('admin image picker', () => {
   });
   it('explains the size limit before sending an oversized photo', async () => {
     const { container } = render(<ImagePicker onChange={vi.fn()}/>);
-    await userEvent.setup().upload(container.querySelector('input[type=file]'), photo('large.jpg', MAX_PHOTO_BYTES + 1));
+    await userEvent.setup().upload(container.querySelectorAll('input[type=file]')[0], photo('large.jpg', MAX_PHOTO_BYTES + 1));
     expect(await screen.findByRole('alert')).toHaveTextContent('10 MB or less');
     expect(mocks.upload).not.toHaveBeenCalled();
+  });
+  it('offers a rear-camera input and appends each camera photo to existing images', async () => {
+    const onChange = vi.fn(), existing = { publicId: 'existing', url: 'https://example.com/existing' };
+    mocks.upload.mockResolvedValue({ publicId: 'camera', url: 'https://example.com/camera' });
+    const { container } = render(<ImagePicker max={5} value={[existing]} onChange={onChange}/>);
+    const inputs = container.querySelectorAll('input[type=file]');
+    expect(inputs[0]).toHaveAttribute('capture', 'environment');
+    expect(inputs[0]).not.toHaveAttribute('multiple');
+    expect(inputs[1]).toHaveAttribute('multiple');
+    await userEvent.setup().upload(inputs[0], photo('camera.jpg', 1024));
+    await waitFor(() => expect(onChange).toHaveBeenCalledWith([existing, { publicId: 'camera', url: 'https://example.com/camera' }]));
   });
 });

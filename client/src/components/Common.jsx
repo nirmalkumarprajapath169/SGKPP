@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertCircle, Check, ImagePlus, LoaderCircle, Package, X } from 'lucide-react';
+import { AlertCircle, Camera, Check, ImagePlus, LoaderCircle, Package, X } from 'lucide-react';
 import { upload, money } from '../services/api';
 import { validatePhoto } from '../services/image';
 export function ErrorBox({ children }) {
@@ -56,8 +56,12 @@ export function ImagePicker({ value = [], onChange, onBusyChange, max = 1 }) {
   return <div><div className="image-picker">
     {value.map((im, i) => <div className="thumb" key={im.publicId}><img src={im.url} alt={'Image ' + (i + 1)}/>
       <button type="button" aria-label="Remove image" disabled={busy} onClick={() => onChange(value.filter((_, n) => n !== i))}><X size={14}/></button></div>)}
-    {value.length < max && <label className="upload-tile"><ImagePlus size={21}/>{busy ? `Uploading ${progress.current}/${progress.total}…` : 'Upload'}
-      <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" multiple={max > 1} disabled={busy} onChange={select}/></label>}
+    {value.length < max && <>
+      <label className="upload-tile"><Camera size={21}/>{busy ? `Uploading ${progress.current}/${progress.total}…` : 'Take photo'}
+        <input type="file" accept="image/*" capture="environment" disabled={busy} onChange={select}/></label>
+      <label className="upload-tile"><ImagePlus size={21}/>{busy ? `Uploading ${progress.current}/${progress.total}…` : 'Choose from gallery'}
+        <input type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,.heic,.heif" multiple={max > 1} disabled={busy} onChange={select}/></label>
+    </>}
   </div><small className="muted">Photos up to 10 MB are resized before upload.</small><ErrorBox>{error}</ErrorBox></div>;
 }
 export function Notice({ children }) { return <div className="alert success" role="status"><Check size={18}/>{children}</div>; }
